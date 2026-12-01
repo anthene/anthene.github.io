@@ -1,2 +1,1364 @@
-var b=e=>document.getElementById(e),L=b("c"),p=L.getContext("2d"),n={mode:"plane",level:1,n:10,pos:[],edges:[],faces:[],bad:new Set,moves:0,drag:-1,moved:!1,W:400,Rv:[1,0,0,0,1,0,0,0,1],rot:!1,lx:0,ly:0,crossCount:0,zoom:1,ox:0,oy:0,pan:!1},N=e=>getComputedStyle(document.documentElement).getPropertyValue(e).trim();var j=(e,t)=>({x:e.y*t.z-e.z*t.y,y:e.z*t.x-e.x*t.z,z:e.x*t.y-e.y*t.x}),S=(e,t)=>e.x*t.x+e.y*t.y+e.z*t.z,Y=e=>Math.hypot(e.x,e.y,e.z),D=e=>{let t=Y(e)||1;return{x:e.x/t,y:e.y/t,z:e.z/t}},ce=(e,t)=>{let o=[];for(let r=0;r<3;r++)for(let a=0;a<3;a++)o.push(e[3*r]*t[a]+e[3*r+1]*t[3+a]+e[3*r+2]*t[6+a]);return o},ge=e=>[Math.cos(e),0,Math.sin(e),0,1,0,-Math.sin(e),0,Math.cos(e)],be=e=>[1,0,0,0,Math.cos(e),-Math.sin(e),0,Math.sin(e),Math.cos(e)],C=e=>({x:n.Rv[0]*e.x+n.Rv[1]*e.y+n.Rv[2]*e.z,y:n.Rv[3]*e.x+n.Rv[4]*e.y+n.Rv[5]*e.z,z:n.Rv[6]*e.x+n.Rv[7]*e.y+n.Rv[8]*e.z}),ae=e=>({x:n.Rv[0]*e.x+n.Rv[3]*e.y+n.Rv[6]*e.z,y:n.Rv[1]*e.x+n.Rv[4]*e.y+n.Rv[7]*e.z,z:n.Rv[2]*e.x+n.Rv[5]*e.y+n.Rv[8]*e.z});function Le(){let e;do e={x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random()*2-1};while(Y(e)>1||Y(e)<.1);return D(e)}function Me(e,t){let o=t.map(s=>D(s.reduce((c,i)=>({x:c.x+e[i].x,y:c.y+e[i].y,z:c.z+e[i].z}),{x:0,y:0,z:0}))),r=[],a=new Set;for(let s of t)for(let c=0;c<s.length;c++){let i=s[c],l=s[(c+1)%s.length],u=i<l?`${i}-${l}`:`${l}-${i}`;a.has(u)||(a.add(u),r.push([i,l]))}return{corners:e,faces:t,normals:o,h:S(o[0],e[t[0][0]]),edges:r}}var k=1/Math.sqrt(3),Wt=Me([{x:k,y:k,z:k},{x:k,y:-k,z:-k},{x:-k,y:k,z:-k},{x:-k,y:-k,z:k}],[[1,2,3],[0,3,2],[0,1,3],[0,2,1]]),Ot=Me([{x:1,y:0,z:0},{x:-1,y:0,z:0},{x:0,y:1,z:0},{x:0,y:-1,z:0},{x:0,y:0,z:1},{x:0,y:0,z:-1}],[0,1].flatMap(e=>[2,3].flatMap(t=>[4,5].map(o=>[e,t,o])))),Pt=Me([0,1,2,3,4,5,6,7].map(e=>({x:e&1?k:-k,y:e&2?k:-k,z:e&4?k:-k})),[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]),$e=(1+Math.sqrt(5))/2,J=Math.hypot(1,$e),G=[];for(let e of[-1,1])for(let t of[-$e,$e])G.push({x:0,y:e/J,z:t/J},{x:e/J,y:t/J,z:0},{x:t/J,y:0,z:e/J});var Nt=(e,t)=>Math.hypot(G[e].x-G[t].x,G[e].y-G[t].y,G[e].z-G[t].z),Ft=2/J,Ae=(e,t)=>Math.abs(Nt(e,t)-Ft)<1e-9,qe=[];for(let e=0;e<12;e++)for(let t=e+1;t<12;t++)for(let o=t+1;o<12;o++)Ae(e,t)&&Ae(t,o)&&Ae(e,o)&&qe.push([e,t,o]);var Ht=Me(G,qe),_t={tetrahedron:Wt,cube:Pt,octahedron:Ot,icosahedron:Ht},Ce={cube:8,octahedron:6,icosahedron:12},F=()=>_t[n.mode]??null;function te(e,t){let o=0,r=-1/0;for(let a=0;a<e.normals.length;a++){let s=S(e.normals[a],t);s>r&&(r=s,o=a)}return o}function ie(e,t){return e.normals.some(o=>S(o,t)>e.h-1e-9&&C(o).z>=0)}function Ve(e,t){let o=e.h/S(e.normals[te(e,t)],t);return{x:t.x*o,y:t.y*o,z:t.z*o}}function Xe(e,t,o,r){let a=D(t),s=D(o),c=Math.acos(Math.max(-1,Math.min(1,S(a,s)))),i=Math.sin(c);if(i<1e-6)return[t,o];let l=h=>{let M=Math.sin((1-h)*c)/i,y=Math.sin(h*c)/i;return Ve(e,{x:M*a.x+y*s.x,y:M*a.y+y*s.y,z:M*a.z+y*s.z})},u=[t],d=0,f=te(e,t);for(let h=1;h<=r;h++){let M=h/r,y=l(M);for(let z=0;z<8&&te(e,y)!==f;z++){let E=d,T=M;for(let A=0;A<30;A++){let w=(E+T)/2;te(e,l(w))===f?E=w:T=w}u.push(l((E+T)/2)),d=T,f=te(e,l(T))}f=te(e,y),u.push(h===r?o:y),d=M}return u}function Ye(e,t,o){let r=ae({x:t,y:o,z:0}),a=ae({x:0,y:0,z:1}),s=-1/0,c=1/0;for(let i of e.normals){let l=S(i,a),u=S(i,r);if(Math.abs(l)<1e-12){if(u>e.h)return null;continue}let d=(e.h-u)/l;l>0?c=Math.min(c,d):s=Math.max(s,d)}return s>c?null:{x:r.x+a.x*c,y:r.y+a.y*c,z:r.z+a.z*c}}function Je(e,t,o,r){let a=(i,l)=>Math.hypot(i.x-l.x,i.y-l.y,i.z-l.z),s=null,c=Ut*o;for(let i of e.corners)a(t,i)<c&&!r.some(l=>a(l,i)<1e-6)&&(c=a(t,i),s=i);if(s)return s;c=Kt*o;for(let[i,l]of e.edges){let u=e.corners[i],d=e.corners[l],f={x:d.x-u.x,y:d.y-u.y,z:d.z-u.z},h=Math.max(0,Math.min(1,S({x:t.x-u.x,y:t.y-u.y,z:t.z-u.z},f)/S(f,f))),M={x:u.x+h*f.x,y:u.y+h*f.y,z:u.z+h*f.z};a(t,M)<c&&(c=a(t,M),s=M)}return s??t}var Ut=16,Kt=10;function je(){let e=L.getBoundingClientRect(),t=window.devicePixelRatio||1;n.ox*=e.width/n.W,n.oy*=e.width/n.W,n.W=e.width,L.width=Math.round(n.W*t),L.height=Math.round(n.W*t),p.setTransform(t,0,0,t,0,0),W()}function Ze(e,t,o,r,a,s,c){p.globalAlpha=c,p.strokeStyle=a,p.lineWidth=s,p.beginPath(),p.moveTo(e,t),p.lineTo(o,r),p.stroke(),p.globalAlpha=1}function W(){p.clearRect(0,0,n.W,n.W),p.lineCap="round",n.mode==="plane"?Bt():n.mode==="sphere"?Xt():Jt(F())}function Bt(){let e=n.n>25?7:9;n.zoom>1&&(p.globalAlpha=.35,p.lineWidth=1,p.strokeStyle=N("--edge"),p.strokeRect(n.ox,n.oy,n.W*n.zoom,n.W*n.zoom),p.globalAlpha=1);for(let t of[!1,!0])n.edges.forEach(([o,r],a)=>{if(n.bad.has(a)!==t)return;let s=le(n.pos[o]),c=le(n.pos[r]);Ze(s.x,s.y,c.x,c.y,N(t?"--bad":"--edge"),t?3:2,1)});n.pos.forEach((t,o)=>{let r=le(t);p.beginPath(),p.arc(r.x,r.y,o===n.drag?e+3:e,0,7),p.fillStyle=n.crossCount?N("--vert"):N("--ok"),p.fill(),p.lineWidth=2,p.strokeStyle=N("--card"),p.stroke()})}var O=()=>n.W*.44*n.zoom,Gt=5,le=e=>({x:e.x*n.W*n.zoom+n.ox,y:e.y*n.W*n.zoom+n.oy}),Qe=(e,t)=>({x:(e-n.ox)/(n.W*n.zoom),y:(t-n.oy)/(n.W*n.zoom)});function De(){n.ox=Math.min(0,Math.max(n.W*(1-n.zoom),n.ox)),n.oy=Math.min(0,Math.max(n.W*(1-n.zoom),n.oy))}function We(e,t,o){let r=Math.min(Gt,Math.max(1,n.zoom*o)),a=r/n.zoom;n.ox=e-(e-n.ox)*a,n.oy=t-(t-n.oy)*a,n.zoom=r,De(),W()}function ue(){n.zoom=1,n.ox=0,n.oy=0}function qt(e,t,o){let r=Math.acos(Math.max(-1,Math.min(1,S(e,t)))),a=Math.sin(r);if(a<1e-6)return[e,t];let s=[];for(let c=0;c<=o;c++){let i=c/o,l=Math.sin((1-i)*r)/a,u=Math.sin(i*r)/a;s.push({x:l*e.x+u*t.x,y:l*e.y+u*t.y,z:l*e.z+u*t.z})}return s}function et(e,t,o,r,a=(s,c)=>C(s).z+C(c).z>=0){let s=n.W/2,c=O(),i=e.map(C);for(let l=0;l<i.length-1;l++)Ze(s+c*i[l].x,s-c*i[l].y,s+c*i[l+1].x,s-c*i[l+1].y,t,o,a(e[l],e[l+1])?1:r)}function Xt(){let e=n.W/2,t=O();p.beginPath(),p.arc(e,e,t,0,7);let o=p.createRadialGradient(e-t*.35,e-t*.35,t*.1,e,e,t);o.addColorStop(0,"#fffbe6"),o.addColorStop(1,"#ffec99"),p.fillStyle=o,p.fill(),p.lineWidth=2,p.strokeStyle=N("--edge"),p.stroke();for(let r of[!1,!0])n.edges.forEach(([a,s],c)=>{n.bad.has(c)===r&&et(qt(n.pos[a],n.pos[s],24),N(r?"--bad":"--edge"),r?3:2,.22)});tt(r=>C(r).z>=0)}function tt(e){let t=n.W/2,o=O(),r=n.n>25?6:8;for(let{i:a,v:s,p:c}of n.pos.map((i,l)=>({i:l,p:i,v:C(i)})).sort((i,l)=>i.v.z-l.v.z)){let i=e(c);p.globalAlpha=i?1:.3,p.beginPath(),p.arc(t+o*s.x,t-o*s.y,(a===n.drag?r+3:r)*(i?1:.75),0,7),p.fillStyle=n.crossCount?N("--vert"):N("--ok"),p.fill(),i&&(p.lineWidth=2,p.strokeStyle=N("--card"),p.stroke()),p.globalAlpha=1}}var Yt="#8a5a00";function Jt(e){let t=n.W/2,o=O(),r=e.faces.map((s,c)=>c).sort((s,c)=>C(e.normals[s]).z-C(e.normals[c]).z);for(let s of r){let c=Math.max(0,C(e.normals[s]).z),i=e.faces[s].map(l=>C(e.corners[l]));p.beginPath(),i.forEach((l,u)=>u?p.lineTo(t+o*l.x,t-o*l.y):p.moveTo(t+o*l.x,t-o*l.y)),p.closePath(),p.fillStyle=`rgb(255,${Math.round(236+15*c)},${Math.round(153+77*c)})`,p.fill(),p.lineJoin="round",p.lineWidth=2.5/3,p.strokeStyle=Yt,p.setLineDash([6,4]),p.stroke(),p.setLineDash([])}let a=(s,c)=>ie(e,{x:(s.x+c.x)/2,y:(s.y+c.y)/2,z:(s.z+c.z)/2});for(let s of[!1,!0])n.edges.forEach(([c,i],l)=>{n.bad.has(l)===s&&et(Xe(e,n.pos[c],n.pos[i],32),N(s?"--bad":"--edge"),s?3:2,.22,a)});tt(s=>ie(e,s))}var nt="280007795579-hvknnkv73c2odk33i69jnsqfqf7pigjq.apps.googleusercontent.com",de="game.user",ze=null,ot=new Set,Z=()=>ze;function rt(e){ot.add(e),e(ze)}function st(e){ze=e,e?localStorage.setItem(de,JSON.stringify(e)):localStorage.removeItem(de),ot.forEach(t=>t(e))}function Zt(e){try{let t=e.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"),o=JSON.parse(decodeURIComponent(escape(atob(t))));return o.aud!==nt||!o.sub?null:{sub:o.sub,name:o.name??o.email??"",email:o.email??"",picture:o.picture??"",exp:o.exp*1e3}}catch{return null}}function Qt(){try{let e=JSON.parse(localStorage.getItem(de)??"null");e&&e.exp>Date.now()?ze=e:localStorage.removeItem(de)}catch{localStorage.removeItem(de)}}function ct(){typeof google<"u"&&google.accounts.id.disableAutoSelect(),st(null)}function at(e){Qt();let t=()=>{google.accounts.id.initialize({client_id:nt,callback:o=>{let r=Zt(o.credential);r&&st(r)},auto_select:!0}),google.accounts.id.renderButton(e,{theme:"outline",size:"medium",type:"icon",shape:"circle"})};typeof google<"u"?t():window.addEventListener("load",()=>{typeof google<"u"&&t()})}var Oe=(e,t)=>e<t?`${e}-${t}`:`${t}-${e}`,en=e=>{let[t,o]=e.split("-").map(Number);return[t,o]},tn=()=>[[0,1,2],[0,2,1]],nn=e=>{let t=new Set;for(let[o,r,a]of e)t.add(Oe(o,r)).add(Oe(r,a)).add(Oe(a,o));return t},on=()=>[[0,1,2],[0,3,1],[0,2,3],[1,3,2]],rn=()=>{let e=[];for(let t=1;t<=4;t++){let o=t%4+1;e.push([0,t,o],[5,o,t])}return e},it=e=>{let t=[];for(let o=0;o<e;o++){let r=o+1,a=(o+1)%e+1,s=o+e+1,c=(o+1)%e+e+1;t.push([0,r,a],[r,s,a],[a,s,c],[2*e+1,c,s])}return t},sn=()=>it(5),cn=()=>it(6),an={3:[3,4,5],4:[4,5],5:[5]},ne=e=>{let t=Math.floor(Math.random()*e.length);return[e[t],t]},lt=(e,t)=>{let o=Array(t).fill(0);for(let r of e)for(let a of r)o[a]++;return o},ln=(e,t)=>{let[[o,r,a],s]=ne(e);return e[s]=[o,r,t],e.push([r,a,t],[a,o,t]),!0},un=(e,t)=>{let[o,r]=ne(e),[,a]=ne(o),s=o[a],c=o[(a+1)%3],i=o[(a+2)%3],l=e.findIndex((d,f)=>f!==r&&d.includes(s)&&d.includes(c)),u=e[l].find(d=>d!==s&&d!==c);return e[r]=[s,t,i],e[l]=[s,t,u],e.push([t,c,i],[t,c,u]),!0},dn=(e,t,o)=>{let a=lt(e,t).flatMap((y,z)=>y>o?[z]:[]);if(!a.length)return!1;let[s]=ne(a),c=M(e,s),[,i]=ne(c),[l,u,d,f]=[0,1,2,3].map(y=>c[(i+y)%c.length]),h=e.filter(y=>!(y.includes(s)&&(y.includes(u)||y.includes(d))&&y.every(z=>[s,l,u,d,f].includes(z))));return e.splice(0,e.length,...h,[t,s,l],[t,l,u],[t,u,d],[t,d,f],[t,f,s]),!0;function M(y,z){let E=new Map;for(let w of y){if(!w.includes(z))continue;let[m,x]=w.filter(g=>g!==z);E.set(m,[...E.get(m)??[],x]),E.set(x,[...E.get(x)??[],m])}let T=E.keys().next().value,A=[T];for(let w=-1,m=T;;){let x=E.get(m).find(g=>g!==w);if(x===T)return A;A.push(x),w=m,m=x}}},fe=class{static gen(t,o=3){let r=a(t,o);for(let s=lt(r,t).filter(c=>c>0).length;s<t;s++){let c=[...an[o]];for(;c.length;){let[i,l]=ne(c);if(c.splice(l,1),i===3?ln(r,s):i===4?un(r,s):dn(r,s,o))break}}return{edges:[...nn(r)].map(en),faces:r};function a(s,c){if(c===3&&s===3)return tn();if(c===3&&s>=4)return on();if(c===4&&s>=6)return rn();if(c===5&&s===12)return sn();if(c===5&&s>=14)return cn();throw new Error(`No triangulation with ${s} vertices and minimum degree ${c}`)}}};var fn=3e3,oe=(e,t,o)=>(t.x-e.x)*(o.y-e.y)-(t.y-e.y)*(o.x-e.x),mn=(e,t,o,r)=>{let a=oe(t,o,e),s=oe(o,r,e),c=oe(r,t,e);return a>0&&s>0&&c>0||a<0&&s<0&&c<0};function pn(e,t){let o=t.map(()=>new Set);for(let[r,a]of e)o[r].add(a),o[a].add(r);for(let[r,a]of e)for(let s of o[r])if(o[a].has(s)&&t.every((c,i)=>i===r||i===a||i===s||mn(c,t[r],t[a],t[s])))return[r,a,s];return null}function xn(e,t){let o=e.length,r=e.map((c,i)=>[...c,...t[i]]);for(let c=0;c<o;c++){let i=c;for(let u=c+1;u<o;u++)Math.abs(r[u][c])>Math.abs(r[i][c])&&(i=u);[r[c],r[i]]=[r[i],r[c]];let l=r[c][c];for(let u=c+1;u<o;u++){let d=r[u][c]/l;if(d)for(let f=c;f<r[u].length;f++)r[u][f]-=d*r[c][f]}}let a=Array.from({length:o},()=>[]),s=t[0]?.length??0;for(let c=0;c<s;c++)for(let i=o-1;i>=0;i--){let l=r[i][o+c];for(let u=i+1;u<o;u++)l-=r[i][u]*a[u][c];a[i][c]=l/r[i][i]}return a}function hn(e,t,o){let r=[];for(let a=0;a<e.length;a++){let s=e[a],c=e[(a+1)%e.length],i=oe(t,o,s),l=oe(t,o,c);if(i>=0&&r.push(s),i>0&&l<0||i<0&&l>0){let u=i/(i-l);r.push({x:s.x+u*(c.x-s.x),y:s.y+u*(c.y-s.y)})}}return r}function yn(e){let t=0,o=0,r=0;for(let a=0;a<e.length;a++){let s=e[a],c=e[(a+1)%e.length],i=s.x*c.y-c.x*s.y;t+=i,o+=(s.x+c.x)*i,r+=(s.y+c.y)*i}return Math.abs(t)<1e-18?null:{x:o/(3*t),y:r/(3*t)}}function gn(e,t,o,r){let a=[{x:-2,y:-2},{x:3,y:-2},{x:3,y:3},{x:-2,y:3}];for(let s=0;s<r;s++){let c=0;for(let i of o){let l=t[i],u=[...e[i]].sort((h,M)=>Math.atan2(t[h].y-l.y,t[h].x-l.x)-Math.atan2(t[M].y-l.y,t[M].x-l.x)),d=a;for(let h=0;h<u.length&&d.length>2;h++)d=hn(d,t[u[h]],t[u[(h+1)%u.length]]);let f=d.length>2?yn(d):null;f&&(c=Math.max(c,Math.hypot(f.x-l.x,f.y-l.y)),t[i]=f)}if(c<1e-9)break}}function ut(e,t){let o=pn(e,t);return o?dt(e,t,o):null}function dt(e,t,o){let{pos:r}=ft(e,t,o),a=r.map((c,i)=>i).filter(c=>!o.includes(c)),s=t.map(()=>[]);for(let[c,i]of e)s[c].push(i),s[i].push(c);return gn(s,r,a,fn),r}var q=(e,t)=>e<t?`${e}-${t}`:`${t}-${e}`;function ft(e,t,o){let r=t.length,a=new Set(o),s=t.map(d=>({...d})),c=[...Array(r).keys()].filter(d=>!a.has(d)),i=new Map(c.map((d,f)=>[d,f])),l=new Map;for(let[d,f]of e)l.set(q(d,f),1);let u=l;for(let d=0;d<12;d++){let f=c.map(()=>c.map(()=>0)),h=c.map(()=>[0,0]);for(let[y,z]of e){let E=l.get(q(y,z));for(let[T,A]of[[y,z],[z,y]]){let w=i.get(T);if(w===void 0)continue;f[w][w]+=E;let m=i.get(A);m===void 0?(h[w][0]+=E*s[A].x,h[w][1]+=E*s[A].y):f[w][m]-=E}}let M=xn(f,h);c.forEach((y,z)=>{s[y]={x:M[z][0],y:M[z][1]}}),u=l,l=new Map(l);for(let[y,z]of e)l.set(q(y,z),Math.max(.001,Math.hypot(s[y].x-s[z].x,s[y].y-s[z].y)))}return{pos:s,w:u}}function bn(e,t){let o=t.map(()=>[]);for(let[r,a]of e)o[r].push(a),o[a].push(r);return o.map((r,a)=>{let s=t[a],c=D(j(s,Math.abs(s.x)<.9?{x:1,y:0,z:0}:{x:0,y:1,z:0})),i=j(s,c),l=u=>Math.atan2(S(t[u],i),S(t[u],c));return[...r].sort((u,d)=>l(u)-l(d))})}function Pe(e,t,o,r){let a=j(t,o),s=S(e,a),c=1+S(e,t)+S(e,o)+S(t,o);if(s<=1e-14)return-1;if(r){let i=2/(s*s+c*c);r.x=i*(c*a.x-s*(t.x+o.x)),r.y=i*(c*a.y-s*(t.y+o.y)),r.z=i*(c*a.z-s*(t.z+o.z))}return 2*Math.atan2(s,c)}function mt(e,t){let o=0;for(let r=0;r<e.length;r++){let a=e[r];for(let s=0;s<a.length;s++){let c=Pe(t[r],t[a[s]],t[a[(s+1)%a.length]]);if(c<0)return!1;o+=c/3}}return Math.abs(o-4*Math.PI)<1e-6}function pt(e,t,o){let r=t.length,a=t.map(()=>({x:0,y:0}));o.forEach((m,x)=>{let g=x*2*Math.PI/3;a[m]={x:Math.cos(g),y:Math.sin(g)}});let{pos:s,w:c}=ft(e,a,o),i=s.map(()=>[]);for(let[m,x]of e)i[m].push(x),i[x].push(m);let l=new Map,u=[],d=new Set(o);if(i.forEach((m,x)=>{m.sort((g,V)=>Math.atan2(s[g].y-s[x].y,s[g].x-s[x].x)-Math.atan2(s[V].y-s[x].y,s[V].x-s[x].x)),m.forEach((g,V)=>{let v=m[(V+1)%m.length];if(d.has(x)&&d.has(g)&&d.has(v)||oe(s[x],s[g],s[v])<=0)return;let R=`${x}>${g}`;if(l.has(R))return;let I=u.length;u.push([x,g,v]),l.set(`${x}>${g}`,I),l.set(`${g}>${v}`,I),l.set(`${v}>${x}`,I)})}),u.length!==2*r-5)return null;let f=new Map;o.forEach((m,x)=>{let g=o[(x+1)%3],V=o[(x+2)%3],v=0,R=0;for(let ee of i[m])if(!d.has(ee)){let ye=c.get(q(m,ee));v+=ye*(s[ee].x-s[m].x),R+=ye*(s[ee].y-s[m].y)}let I=s[g].x-s[m].x,U=s[g].y-s[m].y,$=s[V].x-s[m].x,P=s[V].y-s[m].y,B=I*P-U*$;if(Math.abs(B)<1e-12)return;let K=(-v*P+R*$)/B,Q=(-I*R+U*v)/B;for(let[ee,ye]of[[g,K],[V,Q]]){let ke=q(m,ee);f.has(ke)||f.set(ke,[]),f.get(ke).push(ye)}});let h=(m,x)=>{let g=q(m,x),V=f.get(g);return V?V.reduce((v,R)=>v+R,0)/V.length:c.get(g)},M=u.map(()=>null),y=[];for(let m=0;m<3;m++){let x=o[m],g=o[(m+1)%3],V=l.get(`${x}>${g}`);if(V===void 0)return null;let v=s[g].x-s[x].x,R=s[g].y-s[x].y,I=h(x,g);M[V]||(M[V]={x:-I*R,y:I*v},y.push(V))}for(let m=0;m<y.length;m++){let x=y[m],[g,V,v]=u[x],R=M[x];for(let[I,U]of[[g,V],[V,v],[v,g]]){let $=l.get(`${U}>${I}`);if($===void 0||M[$])continue;let P=s[U].x-s[I].x,B=s[U].y-s[I].y,K=h(I,U);M[$]={x:R.x+K*B,y:R.y-K*P},y.push($)}}if(M.some(m=>!m))return null;let z=s.map(()=>null);z[o[0]]=0;let E=[o[0]];for(let m=0;m<E.length;m++){let x=E[m];for(let g of i[x]){if(z[g]!==null)continue;let V=l.get(`${x}>${g}`)??l.get(`${g}>${x}`);if(V===void 0)continue;let v=(l.has(`${x}>${g}`),M[V]);z[g]=z[x]+v.x*(s[g].x-s[x].x)+v.y*(s[g].y-s[x].y),E.push(g)}}if(z.some(m=>m===null))return null;let T=z,A=Math.max(...T)-Math.min(...T),w=2;if(!(A>1e-12))return null;for(let m of[1,-1]){let x=s.map((V,v)=>({x:V.x,y:V.y,z:m*T[v]*w/A})),g=x.reduce((V,v)=>({x:V.x+v.x/r,y:V.y+v.y/r,z:V.z+v.z/r}),{x:0,y:0,z:0});for(let V of[1,-1]){let v=x.map(R=>D({x:V*(R.x-g.x),y:R.y-g.y,z:R.z-g.z}));if(mt(t,v))return v}}return null}function xt(e,t){if(t.length<4)return null;let r=bn(e,t),a=t;if(!mt(r,t)){let s=Mn(r,t);a=s&&pt(e,r,s)}return a&&ht(r,a)}function Mn(e,t){for(let o=0;o<e.length;o++){let r=e[o];for(let a=0;a<r.length;a++){let s=r[a],c=r[(a+1)%r.length];if(S(t[o],j(t[s],t[c]))<0)return[o,s,c]}}return null}function ht(e,t){let o=t.length,r=4*Math.PI/(2*o-4),a=t.map(u=>({...u})),s=performance.now()+zn,c=a.map((u,d)=>d),i={x:0,y:0,z:0},l=(u,d)=>{let f=e[u],h=0;for(let M=0;M<f.length;M++){let y=Pe(d,a[f[M]],a[f[(M+1)%f.length]]);if(y<0)return 1/0;h+=(y-r)**2}return h};for(let u=0;u<Vn&&performance.now()<s;u++){let d=0;for(let f of c){let h=a[f],M=e[f],y=D(j(h,Math.abs(h.x)<.9?{x:1,y:0,z:0}:{x:0,y:1,z:0})),z=j(h,y),E=0,T=0,A=0,w=0,m=0;for(let $=0;$<M.length;$++){let P=Pe(h,a[M[$]],a[M[($+1)%M.length]],i),B=P-r,K=S(i,y),Q=S(i,z);E+=K*K,T+=K*Q,A+=Q*Q,w-=K*B,m-=Q*B}let x=.001*(E+A)+1e-12,g=E+x,V=A+x,v=g*V-T*T,R=(w*V-m*T)/v,I=(m*g-w*T)/v,U=l(f,h);for(let $=0;$<12;$++){let P=D({x:h.x+R*y.x+I*z.x,y:h.y+R*y.y+I*z.y,z:h.z+R*y.z+I*z.z});if(l(f,P)<U){d=Math.max(d,Math.hypot(P.x-h.x,P.y-h.y,P.z-h.z)),a[f]=P;break}R/=2,I/=2}}if(d<1e-9)break}return a}var Vn=3e3,zn=800;function vn(e,t){let o=new Map;t.forEach((c,i)=>{for(let l=0;l<3;l++){let u=q(c[l],c[(l+1)%3]);o.has(u)||o.set(u,[]),o.get(u).push(i)}});let r=[],a=[0];r[0]=[...t[0]];for(let c=0;c<a.length;c++){let[i,l,u]=r[a[c]];for(let[d,f]of[[i,l],[l,u],[u,i]]){let h=o.get(q(d,f)).find(y=>y!==a[c]);if(h===void 0||r[h])continue;let M=t[h].find(y=>y!==d&&y!==f);r[h]=[f,d,M],a.push(h)}}let s=Array.from({length:e},()=>new Map);for(let[c,i,l]of r)s[c].set(i,l),s[i].set(l,c),s[l].set(c,i);return s.map(c=>{let i=c.keys().next().value,l=[i];for(let u=c.get(i);u!==i&&l.length<=c.size;u=c.get(u))l.push(u);return l})}function yt(e,t,o){let r=Array(e).fill(0);for(let[a,s]of t)r[a]++,r[s]++;return o.reduce((a,s)=>r[s[0]]+r[s[1]]+r[s[2]]>r[a[0]]+r[a[1]]+r[a[2]]?s:a)}function gt(e,t,o){if(e<4||!o.length)return null;let r=yt(e,t,o),a=Array.from({length:e},()=>({x:.5,y:.5}));return r.forEach((s,c)=>{let i=-Math.PI/2+c*2*Math.PI/3;a[s]={x:.5+.44*Math.cos(i),y:.5+.44*Math.sin(i)}}),dt(t,a,r)}function bt(e,t,o){if(e<4||!o.length)return null;let r=vn(e,o),a=pt(t,r,yt(e,t,o));return a&&ht(r,a)}function ve(e,t,o){return(t.x-e.x)*(o.y-e.y)-(t.y-e.y)*(o.x-e.x)}function Sn(e,t,o,r){return ve(o,r,e)*ve(o,r,t)<0&&ve(e,t,o)*ve(e,t,r)<0}function Se(e,t,o,r){return S(j(e,r),o)>1e-9&&S(j(r,t),o)>1e-9}function En(e,t,o,r){let a=j(e,t),s=j(o,r);if(Y(a)<1e-6||Y(s)<1e-6)return!1;let c=j(a,s);if(Y(c)<1e-7)return!1;c=D(c);let i={x:-c.x,y:-c.y,z:-c.z};return Se(e,t,a,c)&&Se(o,r,s,c)||Se(e,t,a,i)&&Se(o,r,s,i)}function wn(e,t){let[o,r]=e,[a,s]=t;if(o===a||o===s||r===a||r===s)return!1;if(n.mode==="plane")return Sn(n.pos[o],n.pos[r],n.pos[a],n.pos[s]);let c=F(),i=l=>c?D(n.pos[l]):n.pos[l];return En(i(o),i(r),i(a),i(s))}function re(){n.bad=new Set,n.crossCount=0;for(let e=0;e<n.edges.length;e++)for(let t=e+1;t<n.edges.length;t++)wn(n.edges[e],n.edges[t])&&(n.bad.add(e),n.bad.add(t),n.crossCount++);return n.crossCount}var He={plane:"mp",sphere:"ms"},Tn=25,Mt=()=>new URLSearchParams(location.search).get("unlimited")==="true",Vt={1:4,2:6,3:12};function _e(e){let t=Mt()?1/0:(Lt(he(n.mode))?.n??0)+1;return Math.min(+b("n").max,Math.max(Vt[n.level],Math.min(t,e)))}function X(){let e=Vt;b("n").min=String(e[n.level]);let t=n.mode==="plane"?50:200;b("n").max=String(Mt()?t:Math.min(t,Tn)),n.n=_e(+b("n").value),n.level===3&&n.n===13&&(n.n=14),b("n").value=String(n.n),b("nv").textContent=String(n.n);for(let[c,i]of Object.entries(Ce))b("mx").querySelector(`option[value="${c}"]`).disabled=n.n<i;let o=Ce[n.mode];if(o!==void 0&&n.n<o){n.mode="sphere",se(),X();return}let r=F(),a=fe.gen(n.n,n.level+2);n.edges=a.edges,n.faces=a.faces,n.moves=0,n.drag=-1,n.rot=!1,n.Rv=ce(be(-.35),ge(.4)),ue();let s=0;do n.pos=n.mode==="plane"?Array.from({length:n.n},()=>({x:.06+Math.random()*.88,y:.06+Math.random()*.88})):r?Array.from({length:n.n},()=>Ve(r,Le())):Array.from({length:n.n},Le);while(re()===0&&++s<300);zt=n.crossCount,b("hint").innerHTML=(n.mode==="plane"?"Drag the blue dots until <b>none of the lines cross</b>. Red lines indicate crossings.":"Drag the dots until <b>none of the lines cross</b>. Drag <b>empty space</b> to rotate; faded parts are on the back.")+" Scroll or pinch to zoom.",Rn(),Ct(),xe(),W(),kn()}var Ne=0,we=0,zt=0,vt=e=>{let t=Math.round(e/1e3);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};function St(){clearInterval(we),we=0}var Ee=0;function Fe(e){let t=b("t");t.textContent=vt(e),t.style.color=Ee?e>=Ee?"var(--bad)":`hsl(${Math.round(120-105*e/Ee)} 75% 45%)`:""}function Rn(){St(),Ne=Date.now(),Ee=pe(he(n.mode))[n.n]?.time??0,Fe(0),we=window.setInterval(()=>Fe(Date.now()-Ne),250)}function xe(){let e=b("x");e.textContent=String(n.crossCount),e.className=n.crossCount?"bad":"good",b("m").textContent=String(n.moves)}function Et(){let e=n.mode==="plane"?ut(n.edges,n.pos):n.mode==="sphere"?xt(n.edges,n.pos):null;e&&Tt(e)}function wt(){let e;if(n.mode==="plane")e=gt(n.n,n.edges,n.faces);else{let t=bt(n.n,n.edges,n.faces),o=F();e=t&&(o?t.map(r=>Ve(o,r)):t)}e&&Tt(e)}function Tt(e){let t=n.pos;n.pos=e,re(),n.crossCount>0&&(n.pos=t,re()),ue(),xe(),W()}function se(){for(let[o,r]of Object.entries(He))b(r).setAttribute("aria-pressed",String(o===n.mode));let e=b("mx"),t=F()!==null;e.value=t?n.mode:"",e.dataset.active=String(t);for(let o of[1,2,3])b("l"+o).setAttribute("aria-pressed",String(o===n.level))}function Re(){let e=Lt(he(n.mode));e&&(b("n").value=String(e.n+1))}function Ue(e){n.mode=e,se(),Re(),X()}var In=["plane","sphere","tetrahedron","cube","octahedron","icosahedron"],Te=["easy","medium","hard"];function Rt(){let e=new URLSearchParams(location.search),t=(e.get("surface")??"").toLowerCase();In.includes(t)&&(n.mode=t);let o=(e.get("complexity")??"").toLowerCase(),r=Te.includes(o)?Te.indexOf(o)+1:Number(o);(r===1||r===2||r===3)&&(n.level=r);let a=Number(e.get("vertices"));Number.isInteger(a)&&a>0&&(b("n").value=String(a)),se()}function kn(){let e=new URLSearchParams(location.search);e.set("surface",n.mode),e.set("complexity",Te[n.level-1]),e.set("vertices",String(n.n));try{history.replaceState(null,"","?"+e)}catch{}}var Ln=e=>e>1&&!Z();function Ke(e){if(Ln(e)){b("dlg").showModal();return}n.level=e,se(),Re(),X()}var he=e=>"untangle-"+(e==="plane"||e==="sphere"?e:"polyhedron"),It=e=>Te[e-1],me=e=>"game.progress."+(e??"anon"),An=e=>!!e&&typeof e=="object"&&[e.moves,e.startCrossings,e.time].every(t=>Number.isInteger(t)&&t>=0)&&(e.date===void 0||Number.isInteger(e.date));function kt(e){try{let t=JSON.parse(localStorage.getItem(me(e))??"null");return t&&typeof t=="object"&&!Array.isArray(t)?t:{}}catch{return{}}}function pe(e,t=n.level,o=Z()?.sub??null){let r={},a=kt(o)[e]?.[It(t)];if(a&&typeof a=="object")for(let[s,c]of Object.entries(a))/^[1-9]\d*$/.test(s)&&An(c)&&(r[+s]=c);return r}function Lt(e,t=n.level,o=Z()?.sub??null){let r=pe(e,t,o),a=Object.keys(r).map(Number);if(!a.length)return;let s=Math.max(...a);return{n:s,...r[s]}}function At(e){try{let t=localStorage.getItem(me(null));t!==null&&localStorage.getItem(me(e))===null&&localStorage.setItem(me(e),t)}catch{}}function $t(){if(!we)return;let e=Date.now()-Ne;Fe(e),St();let t=Z()?.sub??null,o=he(n.mode),r=It(n.level),a={moves:n.moves,startCrossings:zt,time:e,date:Date.now()},s=pe(o,n.level,t)[n.n];if(s&&s.time<=a.time)return;let c=kt(t),i=c[o];c[o]={...i&&typeof i=="object"?i:{},[r]:{...pe(o,n.level,t),[n.n]:a}};try{localStorage.setItem(me(t),JSON.stringify(c))}catch{}Ct()}function Ct(){let e=pe(he(n.mode)),t=Object.keys(e).map(Number).sort((o,r)=>r-o);b("res").hidden=!t.length,b("resb").innerHTML=t.map(o=>{let r=e[o];return`<tr><td>${o}</td><td>${vt(r.time)}</td><td>${r.moves}</td><td>${r.date?new Date(r.date).toLocaleDateString():"\u2013"}</td></tr>`}).join("")}function Be(e){let t=L.getBoundingClientRect();return{px:(e.clientX-t.left)*(n.W/t.width),py:(e.clientY-t.top)*(n.W/t.height)}}var H=new Map,_=null;function Dt(){let[e,t]=[...H.values()];return{d:Math.hypot(e.px-t.px,e.py-t.py)||1,mx:(e.px+t.px)/2,my:(e.py+t.py)/2}}L.addEventListener("pointerdown",e=>{let{px:t,py:o}=Be(e);if(H.set(e.pointerId,{px:t,py:o}),H.size===2){n.drag=-1,n.rot=!1,n.pan=!1,_=Dt(),L.setPointerCapture(e.pointerId),e.preventDefault(),W();return}let r=-1,a=676,s=F();n.pos.forEach((c,i)=>{let l,u;if(n.mode==="plane"){let f=le(c);l=f.x,u=f.y}else{let f=C(c);if(s?!ie(s,c):f.z<0)return;l=n.W/2+O()*f.x,u=n.W/2-O()*f.y}let d=(l-t)**2+(u-o)**2;d<a&&(a=d,r=i)}),L.setPointerCapture(e.pointerId),e.preventDefault(),r>=0?(n.drag=r,n.moved=!1):n.mode==="plane"?(n.pan=!0,n.lx=t,n.ly=o):(n.rot=!0,n.lx=t,n.ly=o),W()});L.addEventListener("pointermove",e=>{if(e.pointerType!=="touch"&&e.buttons===0&&(n.rot||n.pan||n.drag>=0||H.size)){H.clear(),_=null,Ie();return}let{px:t,py:o}=Be(e);if(H.has(e.pointerId)&&H.set(e.pointerId,{px:t,py:o}),_&&H.size===2){let r=Dt();n.mode==="plane"&&(n.ox+=r.mx-_.mx,n.oy+=r.my-_.my),We(r.mx,r.my,r.d/_.d),_=r;return}if(n.drag>=0){if(n.mode==="plane"){let r=Qe(t,o);n.pos[n.drag]={x:Math.min(.97,Math.max(.03,r.x)),y:Math.min(.97,Math.max(.03,r.y))}}else if(F()){let r=Ye(F(),(t-n.W/2)/O(),(n.W/2-o)/O());r&&(n.pos[n.drag]=Je(F(),r,1/O(),n.pos.filter((a,s)=>s!==n.drag)))}else{let r=(t-n.W/2)/O(),a=(n.W/2-o)/O(),s=r*r+a*a;if(s>1){let c=Math.sqrt(s);r/=c,a/=c}n.pos[n.drag]=ae({x:r,y:a,z:Math.sqrt(Math.max(0,1-r*r-a*a))})}n.moved=!0,re(),xe(),W()}else if(n.pan)n.ox+=t-n.lx,n.oy+=o-n.ly,De(),n.lx=t,n.ly=o,W();else if(n.rot){let r=1/O();n.Rv=ce(be((o-n.ly)*r),ce(ge((t-n.lx)*r),n.Rv)),n.lx=t,n.ly=o,W()}});function Ie(){n.rot=!1,n.pan=!1,!(n.drag<0)&&(n.drag=-1,n.moved&&(n.moves++,re(),xe(),n.crossCount===0&&$t()),W())}function Ge(e){H.delete(e.pointerId),H.size<2&&(_=null),Ie()}L.addEventListener("pointerup",Ge);L.addEventListener("pointercancel",Ge);L.addEventListener("lostpointercapture",Ge);L.addEventListener("contextmenu",e=>{e.preventDefault(),H.clear(),_=null,Ie()});window.addEventListener("blur",()=>{H.clear(),_=null,Ie()});L.addEventListener("wheel",e=>{e.preventDefault();let{px:t,py:o}=Be(e),r=e.deltaMode===1?e.deltaY*16:e.deltaY;We(t,o,Math.exp(-r*(e.ctrlKey?.01:.0015)))},{passive:!1});L.addEventListener("dblclick",()=>{ue(),W()});b("n").addEventListener("input",()=>{let e=b("n"),t=_e(+e.value);t!==+e.value&&(e.value=String(t)),t!==n.n&&X()});b("nw").onclick=()=>{if(n.crossCount===0){let e=b("n");e.value=String(n.n+1)}X()};document.addEventListener("keydown",e=>{e.shiftKey&&e.ctrlKey&&e.altKey&&(e.code==="KeyS"?(e.preventDefault(),wt()):e.code==="KeyD"&&(e.preventDefault(),(n.mode==="plane"||n.mode==="sphere")&&n.crossCount===0&&Et()))});[1,2,3].forEach(e=>b("l"+e).onclick=()=>Ke(e));for(let[e,t]of Object.entries(He))b(t).onclick=()=>Ue(e);b("mx").addEventListener("change",e=>Ue(e.target.value));window.addEventListener("resize",je);at(b("gbtn"));je();Rt();X();b("signout").onclick=()=>{b("dd").hidden=!0,ct()};b("menu").onclick=e=>{e.stopPropagation();let t=b("dd");t.hidden=!t.hidden,b("menu").setAttribute("aria-expanded",String(!t.hidden))};document.addEventListener("click",()=>{b("dd").hidden=!0,b("menu").setAttribute("aria-expanded","false")});var jt=!!Z();rt(e=>{b("gbtn").hidden=!!e,b("who").hidden=!e,e&&(At(e.sub),jt||(Re(),X())),jt=!!e,!e&&n.level>1?Ke(1):se(),e&&(b("avatar").src=e.picture,b("avatar").title=e.name)});
+// index.ts
+var $ = (id) => document.getElementById(id);
+var cv = $("c");
+var ctx = cv.getContext("2d");
+var S = {
+  mode: "plane",
+  level: 1,
+  n: 10,
+  pos: [],
+  edges: [],
+  faces: [],
+  bad: /* @__PURE__ */ new Set(),
+  moves: 0,
+  drag: -1,
+  moved: false,
+  W: 400,
+  Rv: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  rot: false,
+  lx: 0,
+  ly: 0,
+  crossCount: 0,
+  zoom: 1,
+  ox: 0,
+  oy: 0,
+  pan: false
+};
+var css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+
+// vec.ts
+var cr3 = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+var dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+var len = (a) => Math.hypot(a.x, a.y, a.z);
+var unit = (a) => {
+  const l = len(a) || 1;
+  return { x: a.x / l, y: a.y / l, z: a.z / l };
+};
+var mul = (M, N) => {
+  const R2 = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R2.push(M[3 * i] * N[j] + M[3 * i + 1] * N[3 + j] + M[3 * i + 2] * N[6 + j]);
+  return R2;
+};
+var rotY = (a) => [Math.cos(a), 0, Math.sin(a), 0, 1, 0, -Math.sin(a), 0, Math.cos(a)];
+var rotX = (a) => [1, 0, 0, 0, Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a)];
+var proj = (p) => ({ x: S.Rv[0] * p.x + S.Rv[1] * p.y + S.Rv[2] * p.z, y: S.Rv[3] * p.x + S.Rv[4] * p.y + S.Rv[5] * p.z, z: S.Rv[6] * p.x + S.Rv[7] * p.y + S.Rv[8] * p.z });
+var unproj = (v) => ({ x: S.Rv[0] * v.x + S.Rv[3] * v.y + S.Rv[6] * v.z, y: S.Rv[1] * v.x + S.Rv[4] * v.y + S.Rv[7] * v.z, z: S.Rv[2] * v.x + S.Rv[5] * v.y + S.Rv[8] * v.z });
+function randSphere() {
+  let p;
+  do {
+    p = { x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() * 2 - 1 };
+  } while (len(p) > 1 || len(p) < 0.1);
+  return unit(p);
+}
+
+// polyhedra.ts
+function make(corners, faces) {
+  const normals = faces.map((f) => unit(f.reduce((s, j) => ({ x: s.x + corners[j].x, y: s.y + corners[j].y, z: s.z + corners[j].z }), { x: 0, y: 0, z: 0 })));
+  const edges = [], seen = /* @__PURE__ */ new Set();
+  for (const f of faces) for (let k = 0; k < f.length; k++) {
+    const a = f[k], b = f[(k + 1) % f.length], key = a < b ? `${a}-${b}` : `${b}-${a}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      edges.push([a, b]);
+    }
+  }
+  return { corners, faces, normals, h: dot(normals[0], corners[faces[0][0]]), edges };
+}
+var s3 = 1 / Math.sqrt(3);
+var tetrahedron = make(
+  [{ x: s3, y: s3, z: s3 }, { x: s3, y: -s3, z: -s3 }, { x: -s3, y: s3, z: -s3 }, { x: -s3, y: -s3, z: s3 }],
+  [[1, 2, 3], [0, 3, 2], [0, 1, 3], [0, 2, 1]]
+);
+var octahedron = make(
+  [{ x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: -1 }],
+  [0, 1].flatMap((x) => [2, 3].flatMap((y) => [4, 5].map((z) => [x, y, z])))
+);
+var cube = make(
+  [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ x: i & 1 ? s3 : -s3, y: i & 2 ? s3 : -s3, z: i & 4 ? s3 : -s3 })),
+  [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
+);
+var phi = (1 + Math.sqrt(5)) / 2;
+var n5 = Math.hypot(1, phi);
+var icoCorners = [];
+for (const a of [-1, 1]) for (const b of [-phi, phi]) {
+  icoCorners.push({ x: 0, y: a / n5, z: b / n5 }, { x: a / n5, y: b / n5, z: 0 }, { x: b / n5, y: 0, z: a / n5 });
+}
+var icoDist = (i, j) => Math.hypot(icoCorners[i].x - icoCorners[j].x, icoCorners[i].y - icoCorners[j].y, icoCorners[i].z - icoCorners[j].z);
+var icoEdge = 2 / n5;
+var icoAdj = (i, j) => Math.abs(icoDist(i, j) - icoEdge) < 1e-9;
+var icoFaces = [];
+for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++)
+  if (icoAdj(i, j) && icoAdj(j, k) && icoAdj(i, k)) icoFaces.push([i, j, k]);
+var icosahedron = make(icoCorners, icoFaces);
+var SOLIDS = { tetrahedron, cube, octahedron, icosahedron };
+var MIN_VERTICES = { cube: 8, octahedron: 6, icosahedron: 12 };
+var curSolid = () => SOLIDS[S.mode] ?? null;
+function faceOf(P, p) {
+  let best = 0, bd = -Infinity;
+  for (let i = 0; i < P.normals.length; i++) {
+    const d = dot(P.normals[i], p);
+    if (d > bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+function isFront(P, p) {
+  return P.normals.some((n) => dot(n, p) > P.h - 1e-9 && proj(n).z >= 0);
+}
+function toSurface(P, u) {
+  const k = P.h / dot(P.normals[faceOf(P, u)], u);
+  return { x: u.x * k, y: u.y * k, z: u.z * k };
+}
+function surfaceArc(P, a, b, k) {
+  const ua = unit(a), ub = unit(b);
+  const w = Math.acos(Math.max(-1, Math.min(1, dot(ua, ub)))), sw = Math.sin(w);
+  if (sw < 1e-6) return [a, b];
+  const at = (t) => {
+    const u = Math.sin((1 - t) * w) / sw, v = Math.sin(t * w) / sw;
+    return toSurface(P, { x: u * ua.x + v * ub.x, y: u * ua.y + v * ub.y, z: u * ua.z + v * ub.z });
+  };
+  const out = [a];
+  let cur = 0, curFace = faceOf(P, a);
+  for (let i = 1; i <= k; i++) {
+    const t = i / k, q = at(t);
+    for (let guard = 0; guard < 8 && faceOf(P, q) !== curFace; guard++) {
+      let lo = cur, hi = t;
+      for (let it = 0; it < 30; it++) {
+        const mid = (lo + hi) / 2;
+        if (faceOf(P, at(mid)) === curFace) lo = mid;
+        else hi = mid;
+      }
+      out.push(at((lo + hi) / 2));
+      cur = hi;
+      curFace = faceOf(P, at(hi));
+    }
+    curFace = faceOf(P, q);
+    out.push(i === k ? b : q);
+    cur = t;
+  }
+  return out;
+}
+function pickSurface(P, sx, sy) {
+  const o = unproj({ x: sx, y: sy, z: 0 }), d = unproj({ x: 0, y: 0, z: 1 });
+  let tIn = -Infinity, tOut = Infinity;
+  for (const n of P.normals) {
+    const nd = dot(n, d), no = dot(n, o);
+    if (Math.abs(nd) < 1e-12) {
+      if (no > P.h) return null;
+      continue;
+    }
+    const t = (P.h - no) / nd;
+    if (nd > 0) tOut = Math.min(tOut, t);
+    else tIn = Math.max(tIn, t);
+  }
+  if (tIn > tOut) return null;
+  return { x: o.x + d.x * tOut, y: o.y + d.y * tOut, z: o.z + d.z * tOut };
+}
+function snap(P, q, perPx, taken) {
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  let best = null, bd = SNAP_CORNER_PX * perPx;
+  for (const c of P.corners) if (dist(q, c) < bd && !taken.some((t) => dist(t, c) < 1e-6)) {
+    bd = dist(q, c);
+    best = c;
+  }
+  if (best) return best;
+  bd = SNAP_EDGE_PX * perPx;
+  for (const [i, j] of P.edges) {
+    const a = P.corners[i], b = P.corners[j], ab = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+    const t = Math.max(0, Math.min(1, dot({ x: q.x - a.x, y: q.y - a.y, z: q.z - a.z }, ab) / dot(ab, ab)));
+    const p = { x: a.x + t * ab.x, y: a.y + t * ab.y, z: a.z + t * ab.z };
+    if (dist(q, p) < bd) {
+      bd = dist(q, p);
+      best = p;
+    }
+  }
+  return best ?? q;
+}
+var SNAP_CORNER_PX = 16;
+var SNAP_EDGE_PX = 10;
+
+// draw.ts
+function resize() {
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  S.ox *= r.width / S.W;
+  S.oy *= r.width / S.W;
+  S.W = r.width;
+  cv.width = Math.round(S.W * d);
+  cv.height = Math.round(S.W * d);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  draw();
+}
+function line(x1, y1, x2, y2, col, w, al) {
+  ctx.globalAlpha = al;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = w;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+function draw() {
+  ctx.clearRect(0, 0, S.W, S.W);
+  ctx.lineCap = "round";
+  if (S.mode === "plane") drawPlane();
+  else if (S.mode === "sphere") drawSphere();
+  else drawSolid(curSolid());
+}
+function drawPlane() {
+  const rad = S.n > 25 ? 7 : 9;
+  if (S.zoom > 1) {
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = css("--edge");
+    ctx.strokeRect(S.ox, S.oy, S.W * S.zoom, S.W * S.zoom);
+    ctx.globalAlpha = 1;
+  }
+  for (const wantBad of [false, true])
+    S.edges.forEach(([a, b], i) => {
+      if (S.bad.has(i) !== wantBad) return;
+      const p = planeToScreen(S.pos[a]), q = planeToScreen(S.pos[b]);
+      line(p.x, p.y, q.x, q.y, css(wantBad ? "--bad" : "--edge"), wantBad ? 3 : 2, 1);
+    });
+  S.pos.forEach((p, i) => {
+    const s = planeToScreen(p);
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, i === S.drag ? rad + 3 : rad, 0, 7);
+    ctx.fillStyle = S.crossCount ? css("--vert") : css("--ok");
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = css("--card");
+    ctx.stroke();
+  });
+}
+var R = () => S.W * 0.44 * S.zoom;
+var MAX_ZOOM = 5;
+var planeToScreen = (p) => ({ x: p.x * S.W * S.zoom + S.ox, y: p.y * S.W * S.zoom + S.oy });
+var screenToPlane = (px, py) => ({ x: (px - S.ox) / (S.W * S.zoom), y: (py - S.oy) / (S.W * S.zoom) });
+function clampPan() {
+  S.ox = Math.min(0, Math.max(S.W * (1 - S.zoom), S.ox));
+  S.oy = Math.min(0, Math.max(S.W * (1 - S.zoom), S.oy));
+}
+function zoomAt(px, py, factor) {
+  const z = Math.min(MAX_ZOOM, Math.max(1, S.zoom * factor)), k = z / S.zoom;
+  S.ox = px - (px - S.ox) * k;
+  S.oy = py - (py - S.oy) * k;
+  S.zoom = z;
+  clampPan();
+  draw();
+}
+function resetZoom() {
+  S.zoom = 1;
+  S.ox = 0;
+  S.oy = 0;
+}
+function arcPts(a, b, k) {
+  const w = Math.acos(Math.max(-1, Math.min(1, dot(a, b)))), s = Math.sin(w);
+  if (s < 1e-6) return [a, b];
+  const o = [];
+  for (let i = 0; i <= k; i++) {
+    const t = i / k, u = Math.sin((1 - t) * w) / s, v = Math.sin(t * w) / s;
+    o.push({ x: u * a.x + v * b.x, y: u * a.y + v * b.y, z: u * a.z + v * b.z });
+  }
+  return o;
+}
+function polyline(pts, col, w, backAl, front = (a, b) => proj(a).z + proj(b).z >= 0) {
+  const c = S.W / 2, r = R(), q = pts.map(proj);
+  for (let i = 0; i < q.length - 1; i++) {
+    line(c + r * q[i].x, c - r * q[i].y, c + r * q[i + 1].x, c - r * q[i + 1].y, col, w, front(pts[i], pts[i + 1]) ? 1 : backAl);
+  }
+}
+function drawSphere() {
+  const c = S.W / 2, r = R();
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, 7);
+  const g = ctx.createRadialGradient(c - r * 0.35, c - r * 0.35, r * 0.1, c, c, r);
+  g.addColorStop(0, "#fffbe6");
+  g.addColorStop(1, "#ffec99");
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = css("--edge");
+  ctx.stroke();
+  for (const wantBad of [false, true])
+    S.edges.forEach(([a, b], i) => {
+      if (S.bad.has(i) !== wantBad) return;
+      polyline(arcPts(S.pos[a], S.pos[b], 24), css(wantBad ? "--bad" : "--edge"), wantBad ? 3 : 2, 0.22);
+    });
+  drawVertices3D((p) => proj(p).z >= 0);
+}
+function drawVertices3D(front) {
+  const c = S.W / 2, r = R(), rad = S.n > 25 ? 6 : 8;
+  for (const { i, v, p } of S.pos.map((p2, i2) => ({ i: i2, p: p2, v: proj(p2) })).sort((a, b) => a.v.z - b.v.z)) {
+    const f = front(p);
+    ctx.globalAlpha = f ? 1 : 0.3;
+    ctx.beginPath();
+    ctx.arc(c + r * v.x, c - r * v.y, (i === S.drag ? rad + 3 : rad) * (f ? 1 : 0.75), 0, 7);
+    ctx.fillStyle = S.crossCount ? css("--vert") : css("--ok");
+    ctx.fill();
+    if (f) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = css("--card");
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+var SOLID_EDGE = "#8a5a00";
+function drawSolid(P) {
+  const c = S.W / 2, r = R();
+  const faces = P.faces.map((_, i) => i).sort((i, j) => proj(P.normals[i]).z - proj(P.normals[j]).z);
+  for (const i of faces) {
+    const nz = Math.max(0, proj(P.normals[i]).z), q = P.faces[i].map((j) => proj(P.corners[j]));
+    ctx.beginPath();
+    q.forEach((p, k) => k ? ctx.lineTo(c + r * p.x, c - r * p.y) : ctx.moveTo(c + r * p.x, c - r * p.y));
+    ctx.closePath();
+    ctx.fillStyle = `rgb(255,${Math.round(236 + 15 * nz)},${Math.round(153 + 77 * nz)})`;
+    ctx.fill();
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2.5 / 3;
+    ctx.strokeStyle = SOLID_EDGE;
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const frontSeg = (a, b) => isFront(P, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
+  for (const wantBad of [false, true])
+    S.edges.forEach(([a, b], i) => {
+      if (S.bad.has(i) !== wantBad) return;
+      polyline(surfaceArc(P, S.pos[a], S.pos[b], 32), css(wantBad ? "--bad" : "--edge"), wantBad ? 3 : 2, 0.22, frontSeg);
+    });
+  drawVertices3D((p) => isFront(P, p));
+}
+
+// auth.ts
+var GOOGLE_CLIENT_ID = "280007795579-hvknnkv73c2odk33i69jnsqfqf7pigjq.apps.googleusercontent.com";
+var KEY = "game.user";
+var user = null;
+var listeners = /* @__PURE__ */ new Set();
+var getUser = () => user;
+function onUserChange(fn) {
+  listeners.add(fn);
+  fn(user);
+}
+function set(u) {
+  user = u;
+  if (u) localStorage.setItem(KEY, JSON.stringify(u));
+  else localStorage.removeItem(KEY);
+  listeners.forEach((f) => f(u));
+}
+function decode(jwt) {
+  try {
+    const b64 = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const p = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if (p.aud !== GOOGLE_CLIENT_ID || !p.sub) return null;
+    return { sub: p.sub, name: p.name ?? p.email ?? "", email: p.email ?? "", picture: p.picture ?? "", exp: p.exp * 1e3 };
+  } catch {
+    return null;
+  }
+}
+function restore() {
+  try {
+    const u = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (u && u.exp > Date.now()) user = u;
+    else localStorage.removeItem(KEY);
+  } catch {
+    localStorage.removeItem(KEY);
+  }
+}
+function signOut() {
+  if (typeof google !== "undefined") google.accounts.id.disableAutoSelect();
+  set(null);
+}
+function initAuth(btnEl) {
+  restore();
+  const start = () => {
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: (r) => {
+        const u = decode(r.credential);
+        if (u) set(u);
+      },
+      auto_select: true
+    });
+    google.accounts.id.renderButton(btnEl, { theme: "outline", size: "medium", type: "icon", shape: "circle" });
+  };
+  if (typeof google !== "undefined") start();
+  else window.addEventListener("load", () => {
+    if (typeof google !== "undefined") start();
+  });
+}
+
+// graph/triangulation.ts
+var getKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+var getEdgeByKey = (e) => {
+  const [a, b] = e.split("-").map(Number);
+  return [a, b];
+};
+var createTriangle = () => [[0, 1, 2], [0, 2, 1]];
+var edgesOf = (faces) => {
+  const edges = /* @__PURE__ */ new Set();
+  for (const [a, b, c] of faces) edges.add(getKey(a, b)).add(getKey(b, c)).add(getKey(c, a));
+  return edges;
+};
+var createTetrahedron = () => [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]];
+var createOctahedron = () => {
+  const faces = [];
+  for (let i = 1; i <= 4; i++) {
+    const j = i % 4 + 1;
+    faces.push([0, i, j], [5, j, i]);
+  }
+  return faces;
+};
+var createCappedAntiprism = (m) => {
+  const faces = [];
+  for (let k = 0; k < m; k++) {
+    const upper = k + 1, nextUpper = (k + 1) % m + 1;
+    const lower = k + m + 1, nextLower = (k + 1) % m + m + 1;
+    faces.push(
+      [0, upper, nextUpper],
+      [upper, lower, nextUpper],
+      [nextUpper, lower, nextLower],
+      [2 * m + 1, nextLower, lower]
+    );
+  }
+  return faces;
+};
+var createIcosahedron = () => createCappedAntiprism(5);
+var createMinDegree5Triangulation14 = () => createCappedAntiprism(6);
+var NEW_DEGREES = { 3: [3, 4, 5], 4: [4, 5], 5: [5] };
+var pick = (items) => {
+  const i = Math.floor(Math.random() * items.length);
+  return [items[i], i];
+};
+var degreesOf = (faces, n) => {
+  const degree = Array(n).fill(0);
+  for (const f of faces) for (const v of f) degree[v]++;
+  return degree;
+};
+var addInFace = (faces, w) => {
+  const [[a, b, c], i] = pick(faces);
+  faces[i] = [a, b, w];
+  faces.push([b, c, w], [c, a, w]);
+  return true;
+};
+var addOnEdge = (faces, w) => {
+  const [f, i] = pick(faces), [, k] = pick(f);
+  const u = f[k], v = f[(k + 1) % 3], x = f[(k + 2) % 3];
+  const j = faces.findIndex((g, m) => m !== i && g.includes(u) && g.includes(v));
+  const y = faces[j].find((q) => q !== u && q !== v);
+  faces[i] = [u, w, x];
+  faces[j] = [u, w, y];
+  faces.push([w, v, x], [w, v, y]);
+  return true;
+};
+var addByPivot = (faces, w, minDegree) => {
+  const degree = degreesOf(faces, w);
+  const pivots = degree.flatMap((d2, v2) => d2 > minDegree ? [v2] : []);
+  if (!pivots.length) return false;
+  const [v] = pick(pivots), ring = rotationAround(faces, v), [, s] = pick(ring);
+  const [a, b, c, d] = [0, 1, 2, 3].map((k) => ring[(s + k) % ring.length]);
+  const kept = faces.filter((f) => !(f.includes(v) && (f.includes(b) || f.includes(c)) && f.every((x) => [v, a, b, c, d].includes(x))));
+  faces.splice(0, faces.length, ...kept, [w, v, a], [w, a, b], [w, b, c], [w, c, d], [w, d, v]);
+  return true;
+  function rotationAround(faces2, v2) {
+    const next = /* @__PURE__ */ new Map();
+    for (const f of faces2) {
+      if (!f.includes(v2)) continue;
+      const [p, q] = f.filter((x) => x !== v2);
+      next.set(p, [...next.get(p) ?? [], q]);
+      next.set(q, [...next.get(q) ?? [], p]);
+    }
+    const start = next.keys().next().value, order = [start];
+    for (let prev = -1, cur = start; ; ) {
+      const nxt = next.get(cur).find((x) => x !== prev);
+      if (nxt === start) return order;
+      order.push(nxt);
+      prev = cur;
+      cur = nxt;
+    }
+  }
+};
+var Triangulation = class {
+  /** Generate a random triangulation on vertexCount vertices whose minimum degree is minDegree; returns its edges and faces. */
+  static gen(vertexCount, minDegree = 3) {
+    const faces = baseFor(vertexCount, minDegree);
+    for (let w = degreesOf(faces, vertexCount).filter((d) => d > 0).length; w < vertexCount; w++) {
+      const options = [...NEW_DEGREES[minDegree]];
+      while (options.length) {
+        const [d, k] = pick(options);
+        options.splice(k, 1);
+        if (d === 3 ? addInFace(faces, w) : d === 4 ? addOnEdge(faces, w) : addByPivot(faces, w, minDegree)) break;
+      }
+    }
+    return { edges: [...edgesOf(faces)].map(getEdgeByKey), faces };
+    function baseFor(n, min) {
+      if (min === 3 && n === 3) return createTriangle();
+      if (min === 3 && n >= 4) return createTetrahedron();
+      if (min === 4 && n >= 6) return createOctahedron();
+      if (min === 5 && n === 12) return createIcosahedron();
+      if (min === 5 && n >= 14) return createMinDegree5Triangulation14();
+      throw new Error(`No triangulation with ${n} vertices and minimum degree ${min}`);
+    }
+  }
+};
+
+// layout.ts
+var SWEEPS = 3e3;
+var cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+var inside = (p, a, b, c) => {
+  const s1 = cross(a, b, p), s2 = cross(b, c, p), s32 = cross(c, a, p);
+  return s1 > 0 && s2 > 0 && s32 > 0 || s1 < 0 && s2 < 0 && s32 < 0;
+};
+function outerFace(edges, pos) {
+  const adj = pos.map(() => /* @__PURE__ */ new Set());
+  for (const [a, b] of edges) {
+    adj[a].add(b);
+    adj[b].add(a);
+  }
+  for (const [a, b] of edges) for (const c of adj[a]) {
+    if (!adj[b].has(c)) continue;
+    if (pos.every((p, v) => v === a || v === b || v === c || inside(p, pos[a], pos[b], pos[c]))) return [a, b, c];
+  }
+  return null;
+}
+function solve(A, B) {
+  const m = A.length, M = A.map((row, i) => [...row, ...B[i]]);
+  for (let col = 0; col < m; col++) {
+    let piv = col;
+    for (let r = col + 1; r < m; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+    [M[col], M[piv]] = [M[piv], M[col]];
+    const d = M[col][col];
+    for (let r = col + 1; r < m; r++) {
+      const f = M[r][col] / d;
+      if (f) for (let k = col; k < M[r].length; k++) M[r][k] -= f * M[col][k];
+    }
+  }
+  const X = Array.from({ length: m }, () => []);
+  const rhs = B[0]?.length ?? 0;
+  for (let c = 0; c < rhs; c++) for (let r = m - 1; r >= 0; r--) {
+    let s = M[r][m + c];
+    for (let k = r + 1; k < m; k++) s -= M[r][k] * X[k][c];
+    X[r][c] = s / M[r][r];
+  }
+  return X;
+}
+function clipLeft(poly, a, b) {
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length], sp = cross(a, b, p), sq = cross(a, b, q);
+    if (sp >= 0) out.push(p);
+    if (sp > 0 && sq < 0 || sp < 0 && sq > 0) {
+      const t = sp / (sp - sq);
+      out.push({ x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y) });
+    }
+  }
+  return out;
+}
+function centroid(poly) {
+  let A = 0, cx = 0, cy = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length], w = p.x * q.y - q.x * p.y;
+    A += w;
+    cx += (p.x + q.x) * w;
+    cy += (p.y + q.y) * w;
+  }
+  return Math.abs(A) < 1e-18 ? null : { x: cx / (3 * A), y: cy / (3 * A) };
+}
+function smooth(adj, pos, free, sweeps) {
+  const box = [{ x: -2, y: -2 }, { x: 3, y: -2 }, { x: 3, y: 3 }, { x: -2, y: 3 }];
+  for (let it = 0; it < sweeps; it++) {
+    let moved = 0;
+    for (const v of free) {
+      const p = pos[v], ring = [...adj[v]].sort((a, b) => Math.atan2(pos[a].y - p.y, pos[a].x - p.x) - Math.atan2(pos[b].y - p.y, pos[b].x - p.x));
+      let kernel = box;
+      for (let k = 0; k < ring.length && kernel.length > 2; k++) kernel = clipLeft(kernel, pos[ring[k]], pos[ring[(k + 1) % ring.length]]);
+      const c = kernel.length > 2 ? centroid(kernel) : null;
+      if (!c) continue;
+      moved = Math.max(moved, Math.hypot(c.x - p.x, c.y - p.y));
+      pos[v] = c;
+    }
+    if (moved < 1e-9) break;
+  }
+}
+function distribute(edges, pos) {
+  const outer = outerFace(edges, pos);
+  return outer ? spreadPlane(edges, pos, outer) : null;
+}
+function spreadPlane(edges, pos, outer) {
+  const { pos: out } = tutteLayout(edges, pos, outer);
+  const inner = out.map((_, v) => v).filter((v) => !outer.includes(v));
+  const adj = pos.map(() => []);
+  for (const [a, b] of edges) {
+    adj[a].push(b);
+    adj[b].push(a);
+  }
+  smooth(adj, out, inner, SWEEPS);
+  return out;
+}
+var edgeKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+function tutteLayout(edges, pos, outer) {
+  const n = pos.length, fixed = new Set(outer);
+  const out = pos.map((p) => ({ ...p }));
+  const inner = [...Array(n).keys()].filter((v) => !fixed.has(v)), index = new Map(inner.map((v, i) => [v, i]));
+  let w = /* @__PURE__ */ new Map();
+  for (const [a, b] of edges) w.set(edgeKey(a, b), 1);
+  let used = w;
+  for (let round = 0; round < 12; round++) {
+    const A = inner.map(() => inner.map(() => 0)), B = inner.map(() => [0, 0]);
+    for (const [a, b] of edges) {
+      const wt = w.get(edgeKey(a, b));
+      for (const [u, v] of [[a, b], [b, a]]) {
+        const i = index.get(u);
+        if (i === void 0) continue;
+        A[i][i] += wt;
+        const j = index.get(v);
+        if (j === void 0) {
+          B[i][0] += wt * out[v].x;
+          B[i][1] += wt * out[v].y;
+        } else A[i][j] -= wt;
+      }
+    }
+    const X = solve(A, B);
+    inner.forEach((v, i) => {
+      out[v] = { x: X[i][0], y: X[i][1] };
+    });
+    used = w;
+    w = new Map(w);
+    for (const [a, b] of edges) w.set(edgeKey(a, b), Math.max(1e-3, Math.hypot(out[a].x - out[b].x, out[a].y - out[b].y)));
+  }
+  return { pos: out, w: used };
+}
+function sphereRings(edges, pos) {
+  const adj = pos.map(() => []);
+  for (const [a, b] of edges) {
+    adj[a].push(b);
+    adj[b].push(a);
+  }
+  return adj.map((nb, v) => {
+    const p = pos[v], e1 = unit(cr3(p, Math.abs(p.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 })), e2 = cr3(p, e1);
+    const ang = (u) => Math.atan2(dot(pos[u], e2), dot(pos[u], e1));
+    return [...nb].sort((a, b) => ang(a) - ang(b));
+  });
+}
+function triArea(p, a, b, grad) {
+  const c = cr3(a, b), N = dot(p, c), D = 1 + dot(p, a) + dot(p, b) + dot(a, b);
+  if (N <= 1e-14) return -1;
+  if (grad) {
+    const k = 2 / (N * N + D * D);
+    grad.x = k * (D * c.x - N * (a.x + b.x));
+    grad.y = k * (D * c.y - N * (a.y + b.y));
+    grad.z = k * (D * c.z - N * (a.z + b.z));
+  }
+  return 2 * Math.atan2(N, D);
+}
+function isEmbedding(rings, P) {
+  let total = 0;
+  for (let v = 0; v < rings.length; v++) {
+    const ring = rings[v];
+    for (let i = 0; i < ring.length; i++) {
+      const A = triArea(P[v], P[ring[i]], P[ring[(i + 1) % ring.length]]);
+      if (A < 0) return false;
+      total += A / 3;
+    }
+  }
+  return Math.abs(total - 4 * Math.PI) < 1e-6;
+}
+function liftEmbedding(edges, rings, outer) {
+  const n = rings.length;
+  const start = rings.map(() => ({ x: 0, y: 0 }));
+  outer.forEach((v, k) => {
+    const t = k * 2 * Math.PI / 3;
+    start[v] = { x: Math.cos(t), y: Math.sin(t) };
+  });
+  const { pos: p, w } = tutteLayout(edges, start, outer);
+  const adj = p.map(() => []);
+  for (const [a, b] of edges) {
+    adj[a].push(b);
+    adj[b].push(a);
+  }
+  const left = /* @__PURE__ */ new Map(), faces = [], inOuter = new Set(outer);
+  adj.forEach((nb, v) => {
+    nb.sort((a, b) => Math.atan2(p[a].y - p[v].y, p[a].x - p[v].x) - Math.atan2(p[b].y - p[v].y, p[b].x - p[v].x));
+    nb.forEach((a, i) => {
+      const b = nb[(i + 1) % nb.length];
+      if (inOuter.has(v) && inOuter.has(a) && inOuter.has(b)) return;
+      if (cross(p[v], p[a], p[b]) <= 0) return;
+      const key = `${v}>${a}`;
+      if (left.has(key)) return;
+      const f = faces.length;
+      faces.push([v, a, b]);
+      left.set(`${v}>${a}`, f);
+      left.set(`${a}>${b}`, f);
+      left.set(`${b}>${v}`, f);
+    });
+  });
+  if (faces.length !== 2 * n - 5) return null;
+  const wOuter = /* @__PURE__ */ new Map();
+  outer.forEach((v, k) => {
+    const a = outer[(k + 1) % 3], b = outer[(k + 2) % 3];
+    let fx = 0, fy = 0;
+    for (const u of adj[v]) if (!inOuter.has(u)) {
+      const wt = w.get(edgeKey(v, u));
+      fx += wt * (p[u].x - p[v].x);
+      fy += wt * (p[u].y - p[v].y);
+    }
+    const ax = p[a].x - p[v].x, ay = p[a].y - p[v].y, bx = p[b].x - p[v].x, by = p[b].y - p[v].y, det = ax * by - ay * bx;
+    if (Math.abs(det) < 1e-12) return;
+    const wa = (-fx * by + fy * bx) / det, wb = (-ax * fy + ay * fx) / det;
+    for (const [u, wt] of [[a, wa], [b, wb]]) {
+      const k2 = edgeKey(v, u);
+      if (!wOuter.has(k2)) wOuter.set(k2, []);
+      wOuter.get(k2).push(wt);
+    }
+  });
+  const stress = (i, j) => {
+    const k = edgeKey(i, j), o = wOuter.get(k);
+    return o ? o.reduce((s, x) => s + x, 0) / o.length : w.get(k);
+  };
+  const grad = faces.map(() => null), queue = [];
+  for (let k = 0; k < 3; k++) {
+    const i = outer[k], j = outer[(k + 1) % 3], f = left.get(`${i}>${j}`);
+    if (f === void 0) return null;
+    const ex = p[j].x - p[i].x, ey = p[j].y - p[i].y, wt = stress(i, j);
+    if (!grad[f]) {
+      grad[f] = { x: -wt * ey, y: wt * ex };
+      queue.push(f);
+    }
+  }
+  for (let qi = 0; qi < queue.length; qi++) {
+    const f = queue[qi], [x, y, z] = faces[f], g = grad[f];
+    for (const [i, j] of [[x, y], [y, z], [z, x]]) {
+      const f2 = left.get(`${j}>${i}`);
+      if (f2 === void 0 || grad[f2]) continue;
+      const ex = p[j].x - p[i].x, ey = p[j].y - p[i].y, wt = stress(i, j);
+      grad[f2] = { x: g.x + wt * ey, y: g.y - wt * ex };
+      queue.push(f2);
+    }
+  }
+  if (grad.some((g) => !g)) return null;
+  const h = p.map(() => null);
+  h[outer[0]] = 0;
+  const walk = [outer[0]];
+  for (let wi = 0; wi < walk.length; wi++) {
+    const i = walk[wi];
+    for (const j of adj[i]) {
+      if (h[j] !== null) continue;
+      const f = left.get(`${i}>${j}`) ?? left.get(`${j}>${i}`);
+      if (f === void 0) {
+        continue;
+      }
+      const g = left.has(`${i}>${j}`) ? grad[f] : grad[f];
+      h[j] = h[i] + g.x * (p[j].x - p[i].x) + g.y * (p[j].y - p[i].y);
+      walk.push(j);
+    }
+  }
+  if (h.some((x) => x === null)) return null;
+  const hs = h, zExt = Math.max(...hs) - Math.min(...hs), xyExt = 2;
+  if (!(zExt > 1e-12)) return null;
+  for (const sgn of [1, -1]) {
+    const X = p.map((q, v) => ({ x: q.x, y: q.y, z: sgn * hs[v] * xyExt / zExt }));
+    const c = X.reduce((s, q) => ({ x: s.x + q.x / n, y: s.y + q.y / n, z: s.z + q.z / n }), { x: 0, y: 0, z: 0 });
+    for (const mirror of [1, -1]) {
+      const out = X.map((q) => unit({ x: mirror * (q.x - c.x), y: q.y - c.y, z: q.z - c.z }));
+      if (isEmbedding(rings, out)) return out;
+    }
+  }
+  return null;
+}
+function distributeSphere(edges, pos) {
+  const n = pos.length;
+  if (n < 4) return null;
+  const rings = sphereRings(edges, pos);
+  let start = pos;
+  if (!isEmbedding(rings, pos)) {
+    const giant = giantFace(rings, pos);
+    start = giant && liftEmbedding(edges, rings, giant);
+  }
+  return start && equalizeAreas(rings, start);
+}
+function giantFace(rings, P) {
+  for (let v = 0; v < rings.length; v++) {
+    const ring = rings[v];
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      if (dot(P[v], cr3(P[a], P[b])) < 0) return [v, a, b];
+    }
+  }
+  return null;
+}
+function equalizeAreas(rings, start) {
+  const n = start.length, target = 4 * Math.PI / (2 * n - 4);
+  const out = start.map((p) => ({ ...p }));
+  const deadline = performance.now() + SPHERE_BUDGET_MS, all = out.map((_, v) => v);
+  const g = { x: 0, y: 0, z: 0 };
+  const energy = (v, p) => {
+    const ring = rings[v];
+    let e = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const A = triArea(p, out[ring[i]], out[ring[(i + 1) % ring.length]]);
+      if (A < 0) return Infinity;
+      e += (A - target) ** 2;
+    }
+    return e;
+  };
+  for (let it = 0; it < SPHERE_SWEEPS && performance.now() < deadline; it++) {
+    let moved = 0;
+    for (const v of all) {
+      const p = out[v], ring = rings[v], e1 = unit(cr3(p, Math.abs(p.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 })), e2 = cr3(p, e1);
+      let h11 = 0, h12 = 0, h22 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < ring.length; i++) {
+        const A = triArea(p, out[ring[i]], out[ring[(i + 1) % ring.length]], g), r = A - target, j1 = dot(g, e1), j2 = dot(g, e2);
+        h11 += j1 * j1;
+        h12 += j1 * j2;
+        h22 += j2 * j2;
+        b1 -= j1 * r;
+        b2 -= j2 * r;
+      }
+      const lam = 1e-3 * (h11 + h22) + 1e-12, d11 = h11 + lam, d22 = h22 + lam, det = d11 * d22 - h12 * h12;
+      let s1 = (b1 * d22 - b2 * h12) / det, s2 = (b2 * d11 - b1 * h12) / det;
+      const e0 = energy(v, p);
+      for (let tries = 0; tries < 12; tries++) {
+        const q = unit({ x: p.x + s1 * e1.x + s2 * e2.x, y: p.y + s1 * e1.y + s2 * e2.y, z: p.z + s1 * e1.z + s2 * e2.z });
+        if (energy(v, q) < e0) {
+          moved = Math.max(moved, Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z));
+          out[v] = q;
+          break;
+        }
+        s1 /= 2;
+        s2 /= 2;
+      }
+    }
+    if (moved < 1e-9) break;
+  }
+  return out;
+}
+var SPHERE_SWEEPS = 3e3;
+var SPHERE_BUDGET_MS = 800;
+function rotationSystem(n, faces) {
+  const byEdge = /* @__PURE__ */ new Map();
+  faces.forEach((f, i) => {
+    for (let k = 0; k < 3; k++) {
+      const key = edgeKey(f[k], f[(k + 1) % 3]);
+      if (!byEdge.has(key)) byEdge.set(key, []);
+      byEdge.get(key).push(i);
+    }
+  });
+  const oriented = [], queue = [0];
+  oriented[0] = [...faces[0]];
+  for (let qi = 0; qi < queue.length; qi++) {
+    const [a, b, c] = oriented[queue[qi]];
+    for (const [i, j] of [[a, b], [b, c], [c, a]]) {
+      const other = byEdge.get(edgeKey(i, j)).find((x) => x !== queue[qi]);
+      if (other === void 0 || oriented[other]) continue;
+      const k = faces[other].find((x) => x !== i && x !== j);
+      oriented[other] = [j, i, k];
+      queue.push(other);
+    }
+  }
+  const next = Array.from({ length: n }, () => /* @__PURE__ */ new Map());
+  for (const [a, b, c] of oriented) {
+    next[a].set(b, c);
+    next[b].set(c, a);
+    next[c].set(a, b);
+  }
+  return next.map((m) => {
+    const first = m.keys().next().value, ring = [first];
+    for (let u = m.get(first); u !== first && ring.length <= m.size; u = m.get(u)) ring.push(u);
+    return ring;
+  });
+}
+function pickOuter(n, edges, faces) {
+  const deg = Array(n).fill(0);
+  for (const [a, b] of edges) {
+    deg[a]++;
+    deg[b]++;
+  }
+  return faces.reduce((best, f) => deg[f[0]] + deg[f[1]] + deg[f[2]] > deg[best[0]] + deg[best[1]] + deg[best[2]] ? f : best);
+}
+function solvePlane(n, edges, faces) {
+  if (n < 4 || !faces.length) return null;
+  const outer = pickOuter(n, edges, faces), start = Array.from({ length: n }, () => ({ x: 0.5, y: 0.5 }));
+  outer.forEach((v, k) => {
+    const t = -Math.PI / 2 + k * 2 * Math.PI / 3;
+    start[v] = { x: 0.5 + 0.44 * Math.cos(t), y: 0.5 + 0.44 * Math.sin(t) };
+  });
+  return spreadPlane(edges, start, outer);
+}
+function solveSphere(n, edges, faces) {
+  if (n < 4 || !faces.length) return null;
+  const rings = rotationSystem(n, faces), start = liftEmbedding(edges, rings, pickOuter(n, edges, faces));
+  return start && equalizeAreas(rings, start);
+}
+
+// game.ts
+function cross2(a, b, c) {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+function inter2(p1, p2, p3, p4) {
+  return cross2(p3, p4, p1) * cross2(p3, p4, p2) < 0 && cross2(p1, p2, p3) * cross2(p1, p2, p4) < 0;
+}
+function onArc(a, b, nrm, q) {
+  const e = 1e-9;
+  return dot(cr3(a, q), nrm) > e && dot(cr3(q, b), nrm) > e;
+}
+function inter3(a, b, c, d) {
+  const n1 = cr3(a, b), n2 = cr3(c, d);
+  if (len(n1) < 1e-6 || len(n2) < 1e-6) return false;
+  let p = cr3(n1, n2);
+  if (len(p) < 1e-7) return false;
+  p = unit(p);
+  const m = { x: -p.x, y: -p.y, z: -p.z };
+  return onArc(a, b, n1, p) && onArc(c, d, n2, p) || onArc(a, b, n1, m) && onArc(c, d, n2, m);
+}
+function crosses(e1, e2) {
+  const [a, b] = e1, [c, d] = e2;
+  if (a === c || a === d || b === c || b === d) return false;
+  if (S.mode === "plane") return inter2(S.pos[a], S.pos[b], S.pos[c], S.pos[d]);
+  const solid = curSolid(), pt = (i) => solid ? unit(S.pos[i]) : S.pos[i];
+  return inter3(pt(a), pt(b), pt(c), pt(d));
+}
+function calc() {
+  S.bad = /* @__PURE__ */ new Set();
+  S.crossCount = 0;
+  for (let i = 0; i < S.edges.length; i++) for (let j = i + 1; j < S.edges.length; j++) {
+    if (crosses(S.edges[i], S.edges[j])) {
+      S.bad.add(i);
+      S.bad.add(j);
+      S.crossCount++;
+    }
+  }
+  return S.crossCount;
+}
+var BUTTONS = { plane: "mp", sphere: "ms" };
+var DEFAULT_MAX_VERTICES = 25;
+var unlimited = () => new URLSearchParams(location.search).get("unlimited") === "true";
+var MINS = { 1: 4, 2: 6, 3: 12 };
+function clampN(v) {
+  const allowed = unlimited() ? Infinity : (loadBest(gameId(S.mode))?.n ?? 0) + 1;
+  return Math.min(+$("n").max, Math.max(MINS[S.level], Math.min(allowed, v)));
+}
+function newGame() {
+  const mins = MINS;
+  $("n").min = String(mins[S.level]);
+  const cap = S.mode === "plane" ? 50 : 200;
+  $("n").max = String(unlimited() ? cap : Math.min(cap, DEFAULT_MAX_VERTICES));
+  S.n = clampN(+$("n").value);
+  if (S.level === 3 && S.n === 13) S.n = 14;
+  $("n").value = String(S.n);
+  $("nv").textContent = String(S.n);
+  for (const [mode, min] of Object.entries(MIN_VERTICES)) $("mx").querySelector(`option[value="${mode}"]`).disabled = S.n < min;
+  const need = MIN_VERTICES[S.mode];
+  if (need !== void 0 && S.n < need) {
+    S.mode = "sphere";
+    syncControls();
+    newGame();
+    return;
+  }
+  const solid = curSolid();
+  const graph = Triangulation.gen(S.n, S.level + 2);
+  S.edges = graph.edges;
+  S.faces = graph.faces;
+  S.moves = 0;
+  S.drag = -1;
+  S.rot = false;
+  S.Rv = mul(rotX(-0.35), rotY(0.4));
+  resetZoom();
+  let tries = 0;
+  do {
+    S.pos = S.mode === "plane" ? Array.from({ length: S.n }, () => ({ x: 0.06 + Math.random() * 0.88, y: 0.06 + Math.random() * 0.88 })) : solid ? Array.from({ length: S.n }, () => toSurface(solid, randSphere())) : Array.from({ length: S.n }, randSphere);
+  } while (calc() === 0 && ++tries < 300);
+  startCrossings = S.crossCount;
+  $("hint").innerHTML = (S.mode === "plane" ? "Drag the blue dots until <b>none of the lines cross</b>. Red lines indicate crossings." : "Drag the dots until <b>none of the lines cross</b>. Drag <b>empty space</b> to rotate; faded parts are on the back.") + " Scroll or pinch to zoom.";
+  startTimer();
+  renderResults();
+  ui();
+  draw();
+  writeParams();
+}
+var startedAt = 0;
+var timerId = 0;
+var startCrossings = 0;
+var fmtTime = (ms) => {
+  const t = Math.round(ms / 1e3);
+  return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+};
+function stopTimer() {
+  clearInterval(timerId);
+  timerId = 0;
+}
+var record = 0;
+function showTime(ms) {
+  const el = $("t");
+  el.textContent = fmtTime(ms);
+  el.style.color = !record ? "" : ms >= record ? "var(--bad)" : `hsl(${Math.round(120 - 105 * ms / record)} 75% 45%)`;
+}
+function startTimer() {
+  stopTimer();
+  startedAt = Date.now();
+  record = loadResults(gameId(S.mode))[S.n]?.time ?? 0;
+  showTime(0);
+  timerId = window.setInterval(() => showTime(Date.now() - startedAt), 250);
+}
+function ui() {
+  const el = $("x");
+  el.textContent = String(S.crossCount);
+  el.className = S.crossCount ? "bad" : "good";
+  $("m").textContent = String(S.moves);
+}
+function distributeVertices() {
+  const out = S.mode === "plane" ? distribute(S.edges, S.pos) : S.mode === "sphere" ? distributeSphere(S.edges, S.pos) : null;
+  if (out) applyLayout(out);
+}
+function solveGame() {
+  let out;
+  if (S.mode === "plane") out = solvePlane(S.n, S.edges, S.faces);
+  else {
+    const sphere = solveSphere(S.n, S.edges, S.faces), solid = curSolid();
+    out = sphere && (solid ? sphere.map((u) => toSurface(solid, u)) : sphere);
+  }
+  if (out) applyLayout(out);
+}
+function applyLayout(pos) {
+  const before = S.pos;
+  S.pos = pos;
+  calc();
+  if (S.crossCount > 0) {
+    S.pos = before;
+    calc();
+  }
+  resetZoom();
+  ui();
+  draw();
+}
+function syncControls() {
+  for (const [mode, id] of Object.entries(BUTTONS)) $(id).setAttribute("aria-pressed", String(mode === S.mode));
+  const mx = $("mx"), solid = curSolid() !== null;
+  mx.value = solid ? S.mode : "";
+  mx.dataset.active = String(solid);
+  for (const k of [1, 2, 3]) {
+    $("l" + k).setAttribute("aria-pressed", String(k === S.level));
+  }
+}
+function jumpToNext() {
+  const best = loadBest(gameId(S.mode));
+  if (best) $("n").value = String(best.n + 1);
+}
+function setMode(m) {
+  S.mode = m;
+  syncControls();
+  jumpToNext();
+  newGame();
+}
+var SURFACES = ["plane", "sphere", "tetrahedron", "cube", "octahedron", "icosahedron"];
+var COMPLEXITIES = ["easy", "medium", "hard"];
+function readParams() {
+  const q = new URLSearchParams(location.search);
+  const surface = (q.get("surface") ?? "").toLowerCase();
+  if (SURFACES.includes(surface)) S.mode = surface;
+  const c = (q.get("complexity") ?? "").toLowerCase(), level = COMPLEXITIES.includes(c) ? COMPLEXITIES.indexOf(c) + 1 : Number(c);
+  if (level === 1 || level === 2 || level === 3) S.level = level;
+  const vertices = Number(q.get("vertices"));
+  if (Number.isInteger(vertices) && vertices > 0) $("n").value = String(vertices);
+  syncControls();
+}
+function writeParams() {
+  const q = new URLSearchParams(location.search);
+  q.set("surface", S.mode);
+  q.set("complexity", COMPLEXITIES[S.level - 1]);
+  q.set("vertices", String(S.n));
+  try {
+    history.replaceState(null, "", "?" + q);
+  } catch {
+  }
+}
+var locked = (level) => level > 1 && !getUser() && !unlimited();
+function setLevel(l) {
+  if (locked(l)) {
+    $("dlg").showModal();
+    return;
+  }
+  S.level = l;
+  syncControls();
+  jumpToNext();
+  newGame();
+}
+var gameId = (m) => "untangle-" + (m === "plane" || m === "sphere" ? m : "polyhedron");
+var levelKey = (level) => COMPLEXITIES[level - 1];
+var storeKey = (sub) => "game.progress." + (sub ?? "anon");
+var isResult = (r) => !!r && typeof r === "object" && [r.moves, r.startCrossings, r.time].every((v) => Number.isInteger(v) && v >= 0) && (r.date === void 0 || Number.isInteger(r.date));
+function readAll(sub) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(storeKey(sub)) ?? "null");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {};
+  }
+}
+function loadResults(game, level = S.level, sub = getUser()?.sub ?? null) {
+  const out = {}, raw = readAll(sub)[game]?.[levelKey(level)];
+  if (raw && typeof raw === "object") {
+    for (const [k, r] of Object.entries(raw)) if (/^[1-9]\d*$/.test(k) && isResult(r)) out[+k] = r;
+  }
+  return out;
+}
+function loadBest(game, level = S.level, sub = getUser()?.sub ?? null) {
+  const res = loadResults(game, level, sub), ns = Object.keys(res).map(Number);
+  if (!ns.length) return void 0;
+  const n = Math.max(...ns);
+  return { n, ...res[n] };
+}
+function adoptAnonProgress(sub) {
+  try {
+    const anon = localStorage.getItem(storeKey(null));
+    if (anon !== null && localStorage.getItem(storeKey(sub)) === null) localStorage.setItem(storeKey(sub), anon);
+  } catch {
+  }
+}
+function recordSolved() {
+  if (!timerId) return;
+  const time = Date.now() - startedAt;
+  showTime(time);
+  stopTimer();
+  const sub = getUser()?.sub ?? null, game = gameId(S.mode), level = levelKey(S.level);
+  const r = { moves: S.moves, startCrossings, time, date: Date.now() }, old = loadResults(game, S.level, sub)[S.n];
+  if (old && old.time <= r.time) return;
+  const all = readAll(sub), g = all[game];
+  all[game] = { ...g && typeof g === "object" ? g : {}, [level]: { ...loadResults(game, S.level, sub), [S.n]: r } };
+  try {
+    localStorage.setItem(storeKey(sub), JSON.stringify(all));
+  } catch {
+  }
+  renderResults();
+}
+function renderResults() {
+  const res = loadResults(gameId(S.mode)), ns = Object.keys(res).map(Number).sort((a, b) => b - a);
+  $("res").hidden = !ns.length;
+  $("resb").innerHTML = ns.map((n) => {
+    const r = res[n];
+    return `<tr><td>${n}</td><td>${fmtTime(r.time)}</td><td>${r.moves}</td><td>${r.date ? new Date(r.date).toLocaleDateString() : "\u2013"}</td></tr>`;
+  }).join("");
+}
+
+// input.ts
+function ptr(e) {
+  const r = cv.getBoundingClientRect();
+  return { px: (e.clientX - r.left) * (S.W / r.width), py: (e.clientY - r.top) * (S.W / r.height) };
+}
+var pointers = /* @__PURE__ */ new Map();
+var pinch = null;
+function pinchState() {
+  const [a, b] = [...pointers.values()];
+  return { d: Math.hypot(a.px - b.px, a.py - b.py) || 1, mx: (a.px + b.px) / 2, my: (a.py + b.py) / 2 };
+}
+cv.addEventListener("pointerdown", (e) => {
+  const { px, py } = ptr(e);
+  pointers.set(e.pointerId, { px, py });
+  if (pointers.size === 2) {
+    S.drag = -1;
+    S.rot = false;
+    S.pan = false;
+    pinch = pinchState();
+    cv.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    draw();
+    return;
+  }
+  let best = -1, bd = 26 * 26;
+  const solid = curSolid();
+  S.pos.forEach((p, i) => {
+    let sx, sy;
+    if (S.mode === "plane") {
+      const s = planeToScreen(p);
+      sx = s.x;
+      sy = s.y;
+    } else {
+      const v = proj(p);
+      if (solid ? !isFront(solid, p) : v.z < 0) return;
+      sx = S.W / 2 + R() * v.x;
+      sy = S.W / 2 - R() * v.y;
+    }
+    const d = (sx - px) ** 2 + (sy - py) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  cv.setPointerCapture(e.pointerId);
+  e.preventDefault();
+  if (best >= 0) {
+    S.drag = best;
+    S.moved = false;
+  } else if (S.mode === "plane") {
+    S.pan = true;
+    S.lx = px;
+    S.ly = py;
+  } else {
+    S.rot = true;
+    S.lx = px;
+    S.ly = py;
+  }
+  draw();
+});
+cv.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "touch" && e.buttons === 0 && (S.rot || S.pan || S.drag >= 0 || pointers.size)) {
+    pointers.clear();
+    pinch = null;
+    finishGesture();
+    return;
+  }
+  const { px, py } = ptr(e);
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { px, py });
+  if (pinch && pointers.size === 2) {
+    const s = pinchState();
+    if (S.mode === "plane") {
+      S.ox += s.mx - pinch.mx;
+      S.oy += s.my - pinch.my;
+    }
+    zoomAt(s.mx, s.my, s.d / pinch.d);
+    pinch = s;
+    return;
+  }
+  if (S.drag >= 0) {
+    if (S.mode === "plane") {
+      const q = screenToPlane(px, py);
+      S.pos[S.drag] = { x: Math.min(0.97, Math.max(0.03, q.x)), y: Math.min(0.97, Math.max(0.03, q.y)) };
+    } else if (curSolid()) {
+      const q = pickSurface(curSolid(), (px - S.W / 2) / R(), (S.W / 2 - py) / R());
+      if (q) S.pos[S.drag] = snap(curSolid(), q, 1 / R(), S.pos.filter((_, i) => i !== S.drag));
+    } else {
+      let sx = (px - S.W / 2) / R(), sy = (S.W / 2 - py) / R();
+      const rr = sx * sx + sy * sy;
+      if (rr > 1) {
+        const s = Math.sqrt(rr);
+        sx /= s;
+        sy /= s;
+      }
+      S.pos[S.drag] = unproj({ x: sx, y: sy, z: Math.sqrt(Math.max(0, 1 - sx * sx - sy * sy)) });
+    }
+    S.moved = true;
+    calc();
+    ui();
+    draw();
+  } else if (S.pan) {
+    S.ox += px - S.lx;
+    S.oy += py - S.ly;
+    clampPan();
+    S.lx = px;
+    S.ly = py;
+    draw();
+  } else if (S.rot) {
+    const k = 1 / R();
+    S.Rv = mul(rotX((py - S.ly) * k), mul(rotY((px - S.lx) * k), S.Rv));
+    S.lx = px;
+    S.ly = py;
+    draw();
+  }
+});
+function finishGesture() {
+  S.rot = false;
+  S.pan = false;
+  if (S.drag < 0) return;
+  S.drag = -1;
+  if (S.moved) {
+    S.moves++;
+    calc();
+    ui();
+    if (S.crossCount === 0) recordSolved();
+  }
+  draw();
+}
+function up(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  finishGesture();
+}
+cv.addEventListener("pointerup", up);
+cv.addEventListener("pointercancel", up);
+cv.addEventListener("lostpointercapture", up);
+cv.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  pointers.clear();
+  pinch = null;
+  finishGesture();
+});
+window.addEventListener("blur", () => {
+  pointers.clear();
+  pinch = null;
+  finishGesture();
+});
+cv.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const { px, py } = ptr(e), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  zoomAt(px, py, Math.exp(-dy * (e.ctrlKey ? 0.01 : 15e-4)));
+}, { passive: false });
+cv.addEventListener("dblclick", () => {
+  resetZoom();
+  draw();
+});
+$("n").addEventListener("input", () => {
+  const n = $("n"), c = clampN(+n.value);
+  if (c !== +n.value) n.value = String(c);
+  if (c !== S.n) newGame();
+});
+$("nw").onclick = () => {
+  if (S.crossCount === 0) {
+    const n = $("n");
+    n.value = String(S.n + 1);
+  }
+  newGame();
+};
+document.addEventListener("keydown", (e) => {
+  if (!(e.shiftKey && e.ctrlKey && e.altKey)) return;
+  if (e.code === "KeyS") {
+    e.preventDefault();
+    solveGame();
+  } else if (e.code === "KeyD") {
+    e.preventDefault();
+    if ((S.mode === "plane" || S.mode === "sphere") && S.crossCount === 0) distributeVertices();
+  }
+});
+[1, 2, 3].forEach((k) => $("l" + k).onclick = () => setLevel(k));
+for (const [mode, id] of Object.entries(BUTTONS)) $(id).onclick = () => setMode(mode);
+$("mx").addEventListener("change", (e) => setMode(e.target.value));
+window.addEventListener("resize", resize);
+initAuth($("gbtn"));
+resize();
+readParams();
+newGame();
+$("signout").onclick = () => {
+  $("dd").hidden = true;
+  signOut();
+};
+$("menu").onclick = (e) => {
+  e.stopPropagation();
+  const d = $("dd");
+  d.hidden = !d.hidden;
+  $("menu").setAttribute("aria-expanded", String(!d.hidden));
+};
+document.addEventListener("click", () => {
+  $("dd").hidden = true;
+  $("menu").setAttribute("aria-expanded", "false");
+});
+var signedIn = !!getUser();
+onUserChange((u) => {
+  $("gbtn").hidden = !!u;
+  $("who").hidden = !u;
+  if (u) {
+    adoptAnonProgress(u.sub);
+    if (!signedIn) {
+      jumpToNext();
+      newGame();
+    }
+  }
+  signedIn = !!u;
+  if (!u && S.level > 1 && !unlimited()) setLevel(1);
+  else syncControls();
+  if (u) {
+    $("avatar").src = u.picture;
+    $("avatar").title = u.name;
+  }
+});
 //# sourceMappingURL=index.js.map
