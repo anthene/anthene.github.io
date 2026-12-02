@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crossless Polyhedra</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕸️</text></svg>">
+  <style>
+    :root {
+      --bg: #f4f4f0;
+      --fg: #1c1c1a;
+      --card: #fff;
+      --grid: #e0e0d8;
+      --edge: #868e96;
+      --bad: #e03131;
+      --vert: #4263eb;
+      --ok: #2f9e44;
+      --accent: #4263eb;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #161614;
+        --fg: #eeeee8;
+        --card: #22221f;
+        --grid: #2e2e2a;
+        --edge: #868e96;
+        --bad: #ff6b6b;
+        --vert: #748ffc;
+        --ok: #51cf66;
+        --accent: #748ffc
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #161614;
+      --fg: #eeeee8;
+      --card: #22221f;
+      --grid: #2e2e2a;
+      --edge: #868e96;
+      --bad: #ff6b6b;
+      --vert: #748ffc;
+      --ok: #51cf66;
+      --accent: #748ffc
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif
+    }
+
+    html {
+      overflow-x: hidden
+    }
+
+    body {
+      display: flex;
+      width: 100%;
+      overflow-x: hidden;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      min-height: 100vh;
+      user-select: none;
+      -webkit-user-select: none
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.4rem
+    }
+
+    .ctl {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: min(100%, 520px);
+      font-weight: 600
+    }
+
+    .ctl input {
+      flex: 1;
+      accent-color: var(--accent)
+    }
+
+    .ctl output {
+      min-width: 1.8em;
+      text-align: right
+    }
+
+    .seg {
+      display: flex;
+      width: min(100%, 520px);
+      border: 2px solid var(--grid);
+      border-radius: 10px;
+      overflow: hidden
+    }
+
+    .seg button {
+      flex: 1;
+      border-radius: 0;
+      background: var(--card);
+      color: var(--fg);
+      padding: 8px
+    }
+
+    .seg select {
+      flex: 1;
+      border: 0;
+      border-radius: 0;
+      background: var(--card);
+      color: var(--fg);
+      padding: 8px;
+      font: inherit;
+      text-align: center;
+      text-align-last: center;
+      cursor: pointer
+    }
+
+    .seg select[data-active="true"] {
+      background: var(--accent);
+      color: #fff
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff
+    }
+
+    .seg button:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      width: min(100%, 520px);
+      font-weight: 600
+    }
+
+    .stats .mid {
+      display: flex;
+      gap: 18px
+    }
+
+    .stats .time {
+      justify-self: end;
+      font-variant-numeric: tabular-nums
+    }
+
+    .stats .bad {
+      color: var(--bad)
+    }
+
+    .stats .good {
+      color: var(--ok)
+    }
+
+    .wrap {
+      position: relative;
+      width: min(100%, 520px)
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      background: var(--card);
+      border: 2px solid var(--grid);
+      border-radius: 12px;
+      touch-action: none
+    }
+
+    button {
+      font: inherit;
+      font-weight: 600;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 20px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer
+    }
+
+    #l1 small,
+    #l2 small,
+    #l3 small {
+      font-size: .7rem;
+      font-weight: 500;
+      opacity: .8
+    }
+
+    #top {
+      position: relative;
+      width: min(100%, 520px);
+      text-align: center
+    }
+
+    #back {
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left, 0px));
+      top: max(10px, env(safe-area-inset-top, 0px));
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 1px solid rgba(128, 128, 128, .35);
+      color: inherit;
+      text-decoration: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      padding-bottom: 3px;
+      box-sizing: border-box
+    }
+
+    #auth {
+      position: fixed;
+      right: max(12px, env(safe-area-inset-right, 0px));
+      top: max(10px, env(safe-area-inset-top, 0px));
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      font-weight: 600
+    }
+
+    #auth img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%
+    }
+
+    #who {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 2px
+    }
+
+    #who[hidden] {
+      display: none
+    }
+
+    #auth #menu {
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      font-weight: 400;
+      background: none;
+      color: inherit
+    }
+
+    #dd {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 10;
+      padding: 6px;
+      background: var(--card);
+      border: 1px solid rgba(128, 128, 128, .35);
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .35)
+    }
+
+    #dd[hidden] {
+      display: none
+    }
+
+    #dd button {
+      white-space: nowrap
+    }
+
+    #auth button {
+      padding: 4px 12px;
+      font-size: .85rem
+    }
+
+    dialog {
+      max-width: min(86vw, 340px);
+      padding: 20px;
+      border: 1px solid rgba(128, 128, 128, .35);
+      border-radius: 14px;
+      background: var(--card);
+      color: var(--fg);
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .4)
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, .5)
+    }
+
+    dialog p {
+      margin: 0 0 16px;
+      font-weight: 700
+    }
+
+    #res {
+      width: min(100%, 520px);
+      border-collapse: collapse;
+      text-align: center;
+      font-variant-numeric: tabular-nums
+    }
+
+    #res[hidden] {
+      display: none
+    }
+
+    #res th,
+    #res td {
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--grid)
+    }
+
+    #res th {
+      font-size: .85rem;
+      opacity: .7
+    }
+
+    small.h {
+      opacity: .7;
+      text-align: center;
+      width: min(100%, 520px)
+    }
+  </style>
+</head>
+
+<body data-game="polyhedron">
+  <div id="top">
+    <a id="back" href="/" aria-label="Back to all games" title="All games">‹</a>
+    <h1>🕸️ Crossless Polyhedra</h1>
+    <div id="auth">
+      <div id="gbtn"></div>
+      <span id="who" hidden><img id="avatar" alt="" referrerpolicy="no-referrer"><button id="menu" aria-label="Account menu" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5l4.5 4.5L11.5 5"/></svg></button>
+      <div id="dd" hidden><button id="signout">Sign out</button></div></span>
+    </div>
+  </div>
+  <div class="seg" role="group" aria-label="Surface">
+    <button id="mp" aria-pressed="true">▭ Flat</button>
+    <button id="ms" aria-pressed="false">◯ Sphere</button>
+    <select id="mx" aria-label="3D shapes">
+      <option value="" selected disabled hidden>3D shapes</option>
+      <option value="tetrahedron">△ Pyramid</option>
+      <option value="octahedron">◇ Diamond</option>
+      <option value="cube">□ Cube</option>
+      <option value="icosahedron">⬡ Gem</option>
+    </select>
+  </div>
+  <div class="seg" role="group" aria-label="Difficulty">
+    <button id="l1" aria-pressed="true">Easy</button>
+    <button id="l2" aria-pressed="false">Medium</button>
+    <button id="l3" aria-pressed="false">Hard</button>
+  </div>
+  <label class="ctl">Dots
+    <input id="n" type="range" min="4" max="50" step="1" value="10" aria-label="Number of dots">
+    <output id="nv">10</output></label>
+  <div class="stats">
+    <span></span>
+    <div class="mid">
+      <span id="xw" hidden>Crossings: <span id="x" class="bad">0</span></span>
+      <span>Moves: <span id="m">0</span></span>
+    </div>
+    <span class="time">⏱ <span id="t">0:00</span></span>
+  </div>
+  <small class="h" id="hint"></small>
+  <div class="wrap">
+    <canvas id="c"></canvas>
+  </div>
+  <div class="ctl"><button id="nw" style="flex:1">New game</button></div>
+  <table id="res" hidden>
+    <thead><tr><th>Dots</th><th>Time</th><th>Moves</th><th>Date</th></tr></thead>
+    <tbody id="resb"></tbody>
+  </table>
+  <dialog id="dlg">
+    <form method="dialog">
+      <p>Sign in (top right) to play Medium and Hard.</p>
+      <button>OK</button>
+    </form>
+  </dialog>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script type="module" src="/input.js"></script>
+</body>
+
+</html>
