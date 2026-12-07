@@ -7750,8 +7750,6 @@ function setMode(m2) {
 var COMPLEXITIES = ["easy", "medium", "hard"];
 function readParams() {
   const q2 = new URLSearchParams(location.search);
-  const surface = (q2.get("surface") ?? "").toLowerCase();
-  if (GAME_MODES[GAME].includes(surface)) S2.mode = surface;
   const c2 = (q2.get("complexity") ?? "").toLowerCase(), level = COMPLEXITIES.includes(c2) ? COMPLEXITIES.indexOf(c2) + 1 : Number(c2);
   if (level === 1 || level === 2 || level === 3) S2.level = level;
   const vertices = Number(q2.get("vertices"));
@@ -7760,7 +7758,6 @@ function readParams() {
 }
 function writeParams() {
   const q2 = new URLSearchParams(location.search);
-  q2.set("surface", S2.mode);
   q2.set("complexity", COMPLEXITIES[S2.level - 1]);
   q2.set("vertices", String(S2.n));
   try {
